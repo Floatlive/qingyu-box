@@ -8,15 +8,26 @@
 let state = readStorage();
 let questNote = "";
 
-function commit() {
-  writeStorage(state);
-  renderAll();
+// Actions replace state without mutating the previous snapshot.
+let committed = state;
+function commit(refresh = true) {
+  let failure = null;
+  try {
+    writeStorage(state);
+    committed = state;
+  } catch (error) {
+    state = committed;
+    failure = storageMessage(error);
+  }
+  if (refresh) renderAll();
+  if (failure) toast(failure);
+  return !failure;
 }
 
-function saveMood(text, tag) {
+function saveMood(text, tag, date = ui.weather.editDate) {
   const trimmed = text.trim();
   if (!trimmed && !tag) return;
-  const date = todayKey();
+  if (!isJournalDate(date) || date > todayKey()) return false;
   const weather = mapMood(trimmed, tag);
   const comment = pickComment(weather, `${date}|${trimmed}|${tag || ""}`);
   const existing = state.moods.find((m) => m.date === date);
@@ -26,45 +37,76 @@ function saveMood(text, tag) {
   const moods = [entry]
     .concat(state.moods.filter((m) => m.date !== date))
     .sort((a, b) => b.date.localeCompare(a.date));
-  state = Object.assign({}, state, { moods });
-  commit();
+  return persistMoods(moods, true, date);
 }
 
 function removeMood(id) {
-  state = Object.assign({}, state, { moods: state.moods.filter((m) => m.id !== id) });
-  commit();
+  const entry = state.moods.find(m => m.id === id);
+  const u = ui.weather;
+  const reset = entry && entry.date === u.editDate &&
+    entry.text === u.text.trim() && (entry.tag || null) === (u.tag || null);
+  if (!entry) return false;
+  return persistMoods(state.moods.filter(m => m.id !== id), reset, null, entry);
+}
+
+function undoMoodDelete() {
+  const entry = ui.weather.removed;
+  if (!entry || state.moods.some(m => m.id === entry.id || m.date === entry.date)) return;
+  const moods = [entry, ...state.moods].sort((a, b) => b.date.localeCompare(a.date));
+  if (persistMoods(moods, entry.date === ui.weather.editDate && !drafts.has(entry.date))) {
+    toast("已恢复这条记录");
+  }
+}
+
+function persistMoods(moods, reset, savedDate = null, removed = null) {
+  const next = { ...state, moods };
+  try {
+    writeStorage(next);
+  } catch (error) {
+    renderHistory();
+    toast(storageMessage(error));
+    return false;
+  }
+  state = committed = next;
+  ui.weather.removed = removed;
+  if (savedDate) {
+    if (drafts.has(savedDate) || pendingDrafts.has(savedDate)) storeDraft(savedDate, null);
+    setReviewDate(savedDate);
+  }
+  if (reset) resetEditor();
+  renderWeather();
+  return true;
 }
 
 function doDraw() {
   const result = drawQuest(state);
   state = result.data;
   questNote = result.note;
-  commit();
+  if (!commit()) { questNote = ""; renderQuest(); }
 }
 
 function changeQuestStatus(id, status) {
   state = Object.assign({}, state, {
     questLogs: state.questLogs.map((q) => (q.id === id ? Object.assign({}, q, { status }) : q)),
   });
-  commit();
+  return commit();
 }
 
 function addCustomQuest(text, difficulty, minutes) {
   const trimmed = text.trim();
   if (!trimmed) return "先写一句任务。";
-  if (minutes < 1 || minutes > 180) return "耗时请填 1 到 180 分钟。";
+  if (!Number.isFinite(minutes) || minutes < 1 || minutes > 180) return "耗时请填 1 到 180 分钟。";
   state = Object.assign({}, state, {
     customQuests: [
       { id: uid(), text: trimmed.slice(0, 80), difficulty, minutes: Math.round(minutes), custom: true },
     ].concat(state.customQuests),
   });
-  commit();
-  return null;
+  return commit() ? null : "未能保存，输入已保留。";
 }
 
 function removeCustomQuest(id) {
   state = Object.assign({}, state, { customQuests: state.customQuests.filter((q) => q.id !== id) });
-  commit();
+  return commit();
 }
 
 function recordCooler(original, result) {
@@ -83,7 +125,7 @@ function recordCooler(original, result) {
       .concat(state.coolerLogs)
       .slice(0, 30),
   });
-  commit();
+  return commit();
 }
 
 function coolerLogDelete(id) {
@@ -112,21 +154,21 @@ function saveTriviaFav(input) {
       },
     ].concat(state.trivia),
   });
-  commit();
+  return commit();
 }
 
 function removeTrivia(id) {
   const item = state.trivia.find((t) => t.id === id);
   state = Object.assign({}, state, { trivia: state.trivia.filter((t) => t.id !== id) });
-  commit();
-  if (item && item.imageId) deleteImage(item.imageId).catch(() => {});
+  if (!commit()) return;
+  if (item && item.imageId && !state.trivia.some(t => t.imageId === item.imageId)) deleteImage(item.imageId).catch(() => {});
 }
 
 function setAlarmClock(patch) {
   state = Object.assign({}, state, {
     alarm: Object.assign({}, state.alarm, patch),
   });
-  commit();
+  return commit();
 }
 
 function addReminder(time, label) {
@@ -144,7 +186,7 @@ function addReminder(time, label) {
       ]),
     }),
   });
-  commit();
+  return commit();
 }
 
 function patchReminder(id, patch) {
@@ -153,7 +195,7 @@ function patchReminder(id, patch) {
       reminders: state.alarm.reminders.map((r) => (r.id === id ? Object.assign({}, r, patch) : r)),
     }),
   });
-  commit();
+  return commit();
 }
 
 function deleteReminder(id) {
@@ -162,47 +204,114 @@ function deleteReminder(id) {
       reminders: state.alarm.reminders.filter((r) => r.id !== id),
     }),
   });
-  commit();
+  return commit();
 }
 
 function markFired(keys) {
   if (keys.length === 0) return;
   state = Object.assign({}, state, { fired: state.fired.concat(keys).slice(-200) });
-  writeStorage(state);
+  commit(false);
 }
 
 function exportBundle() {
-  const ids = state.trivia.map((t) => t.imageId).filter(Boolean);
+  const snapshot = state;
+  const ids = snapshot.trivia.map((t) => t.imageId).filter(Boolean);
   return getImages(ids).then((images) =>
     JSON.stringify(
-      { app: "晴雨匣", version: 1, exportedAt: new Date().toISOString(), data: state, images },
+      { app: "晴雨匣", version: 1, exportedAt: new Date().toISOString(), data: snapshot, images },
       null,
       2,
     ),
   );
 }
 
-function importBundle(text) {
+const backupLists = ["moods", "customQuests", "questLogs", "coolerLogs", "trivia", "customTrivia", "bedTasks"];
+
+function readBackup(text) {
   let parsed;
   try {
     parsed = JSON.parse(text);
   } catch (e) {
-    return Promise.resolve("这个文件不是有效的 JSON。");
+    return { error: "这个文件不是有效的 JSON。" };
   }
   const bundle = parsed;
   const source = bundle && typeof bundle === "object" && "data" in bundle ? bundle.data : parsed;
+  if (!source || (bundle.app && bundle.app !== "晴雨匣") ||
+      !backupLists.some(key => Array.isArray(source[key]))) {
+    return { error: "请选择晴雨匣导出的备份文件。" };
+  }
+  if (bundle.version > 1 || source.version > 1) return { error: "备份格式较新，请使用新版晴雨匣打开。" };
   const data = normalizeData(source);
   const images =
     bundle && typeof bundle === "object" && bundle.images && typeof bundle.images === "object"
       ? bundle.images
       : {};
-  const tasks = Object.entries(images)
-    .filter((entry) => typeof entry[1] === "string" && entry[1].startsWith("data:image/"))
-    .map((entry) => putImage(entry[0], entry[1]));
-  return Promise.all(tasks).then(() => {
-    state = mergeData(state, data);
+  const count = obj => backupLists.reduce((n, k) => n + (Array.isArray(obj[k]) ? obj[k].length : 0), 0);
+  if (count(source) && !count(data)) return { error: "未找到有效记录，原数据未变更。" };
+  const next = mergeData(state, data);
+  const days = next.moods.length - state.moods.length;
+  const conflicts = data.moods.length - days;
+  const other = count(next) - count(state) - days + Number(!state.bedHope.text && !!next.bedHope.text);
+  const skipped = count(source) - count(data);
+  const retained = count(data) - days - conflicts - (count(next) - count(state) - days);
+  const summary = [`将新增 ${days} 天心情、${other} 条其他记录。`];
+  if (conflicts) summary.push(`${conflicts} 条同日心情将跳过，已有记录优先。`);
+  if (retained) summary.push(`${retained} 条其他记录重复或超出容量，将跳过。`);
+  if (skipped) summary.push(`${skipped} 条无效或超出上限的记录将跳过。`);
+  const missing = next.trivia.slice(state.trivia.length)
+    .filter(t => t.imageId && !backupImage(images[t.imageId])).length;
+  if (missing) summary.push(`${missing} 条收藏缺少可用图片，仅导入文字。`);
+  return { data, images, summary: summary.join("") };
+}
+
+function backupImage(url) {
+  return typeof url === "string" && /^data:image\/(?:jpeg|png|webp|gif);base64,[a-z0-9+/]+={0,2}$/i.test(url);
+}
+
+function importBundle(text) {
+  const { data, images, error } = readBackup(text);
+  if (error) return Promise.resolve(error);
+  // Only restore images referenced by new favorites. Never overwrite local image keys.
+  const existing = new Set(state.trivia.map(item => item.id));
+  const restored = new Map();
+  const tasks = [];
+  for (const item of data.trivia) {
+    if (existing.has(item.id)) continue;
+    existing.add(item.id);
+    const key = item.imageId;
+    if (!key) continue;
+    const url = images[key];
+    if (!backupImage(url)) {
+      item.imageId = null;
+      continue;
+    }
+    if (!restored.has(key)) {
+      const target = uid();
+      restored.set(key, target);
+      tasks.push(putImage(target, url));
+    }
+    item.imageId = restored.get(key);
+  }
+  return Promise.allSettled(tasks).then(async results => {
+    const cleanup = () => Promise.allSettled([...restored.values()].map(id => deleteImage(id)));
+    if (results.some(r => r.status === "rejected")) {
+      await cleanup();
+      return "图片导入失败，未合并记录。请检查可用空间。";
+    }
+    const next = mergeData(state, data);
+    try {
+      writeStorage(next);
+    } catch (error) {
+      await cleanup();
+      return storageMessage(error);
+    }
+    const date = ui.weather.editDate;
+    ui.weather.removed = null;
+    if (!state.moods.some(m => m.date === date) && next.moods.some(m => m.date === date)) resetEditor();
+    if (ui.alarm.hopeInput === state.bedHope.text) ui.alarm.hopeInput = next.bedHope.text;
+    state = committed = next;
     questNote = "备份已合并进来，原有内容没有被清掉。";
-    commit();
+    renderAll();
     return null;
   });
 }

@@ -30,8 +30,8 @@ function renderAlarm() {
     <h2 class="card-title">${lifeIcon("note")}把脑子倒空</h2>
     <p class="small muted">写下来，脑子就不用连夜加班帮你记着了。明天要做的事，先放这。</p>
     <div class="row" style="margin-top:12px;flex:none;gap:8px;">
-      <input class="txt" maxlength="80" value="${esc(u.newBedTask)}" placeholder="明天要做的一件小事" style="flex:1;"
-        oninput="ui.alarm.newBedTask=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault();addBedTask();}"/>
+      <input class="txt" maxlength="80" aria-label="睡前待办" value="${esc(u.newBedTask)}" placeholder="明天要做的一件小事" style="flex:1;"
+        oninput="ui.alarm.newBedTask=this.value" onkeydown="if(!event.isComposing && event.key==='Enter'){event.preventDefault();addBedTask();}"/>
       <button class="btn primary" style="flex:0 0 auto;" onclick="addBedTask()">添加</button>
     </div>`;
   if (state.bedTasks.length > 0) {
@@ -50,7 +50,7 @@ function renderAlarm() {
   h += `<section class="card">
     <h2 class="card-title">${lifeIcon("sunny")}明天的盼头</h2>
     <p class="small muted">给自己留一个起床的理由，哪怕只是一顿好吃的。</p>
-    <input class="txt" maxlength="120" value="${esc(u.hopeInput)}" placeholder="比如 明天中午去吃那家面" style="margin-top:12px;" oninput="ui.alarm.hopeInput=this.value"/>
+    <input class="txt" maxlength="120" aria-label="明天的盼头" value="${esc(u.hopeInput)}" placeholder="比如 明天中午去吃那家面" style="margin-top:12px;" oninput="ui.alarm.hopeInput=this.value"/>
     <button class="btn primary block" style="margin-top:10px;" onclick="saveBedHope()">记下这个盼头</button>
   </section>`;
 
@@ -147,8 +147,8 @@ function renderAlarm() {
       <form onsubmit="event.preventDefault();submitNewReminder();">
         <label class="lbl" style="margin-top:6px;">再加一条</label>
         <div class="row" style="flex:none;gap:8px;">
-          <input class="txt" maxlength="20" value="${esc(u.newLabel)}" placeholder="比如 刷牙" style="flex:1;" oninput="ui.alarm.newLabel=this.value"/>
-          <input class="txt" type="time" value="${u.newTime}" style="flex:0 0 110px;" onchange="ui.alarm.newTime=this.value.slice(0,5)"/>
+          <input class="txt" maxlength="20" aria-label="新提醒名称" value="${esc(u.newLabel)}" placeholder="比如 刷牙" style="flex:1;" oninput="ui.alarm.newLabel=this.value"/>
+          <input class="txt" type="time" aria-label="新提醒时间" value="${u.newTime}" style="flex:0 0 110px;" onchange="ui.alarm.newTime=this.value.slice(0,5)"/>
         </div>
         <button class="btn block" type="submit" style="margin-top:10px;">添加提醒</button>
       </form>` : ""}
@@ -156,19 +156,7 @@ function renderAlarm() {
   </details>`;
 
   /* 呼吸放松 */
-  h += `<section class="card" style="text-align:center;">
-    <h2 class="card-title" style="text-align:left;">${lifeIcon("quest")}呼吸放松</h2>
-    <p class="small muted" style="text-align:left;">跟着圆的节奏，吸气时让它变大，呼气时变小。</p>`;
-  if (u.breathing) {
-    h += `<div style="margin:18px auto 10px;width:120px;height:120px;border-radius:50%;background:var(--grad);
-      transform:scale(${u.breathIn ? 1.35 : 0.75});transition:transform 4s ease-in-out;opacity:0.85;"></div>
-      <p class="small" style="font-size:17px;margin-top:10px;">${u.breathText}</p>
-      <p class="tiny muted">第 ${u.breathRound} / 8 轮</p>
-      <button class="btn ghost block" style="margin-top:12px;" onclick="stopBreathing(false)">提前结束</button>`;
-  } else {
-    h += `<button class="btn primary block" style="margin-top:14px;" onclick="startBreathing()">开始呼吸放松（约 1 分钟）</button>`;
-  }
-  h += `</section>`;
+  h += `<section id="breathing" class="card" style="text-align:center;">${breathingHtml()}</section>`;
 
   /* 晚安陪伴语 */
   h += `<section class="card" style="text-align:center;">
@@ -178,4 +166,15 @@ function renderAlarm() {
 
   el.innerHTML = h;
   updateAlarmBig();
+}
+
+function breathingHtml() {
+  const u = ui.alarm;
+  return `<h2 class="card-title" style="text-align:left;">${lifeIcon("quest")}呼吸放松</h2>
+    <p class="small muted" style="text-align:left;">吸气 4 秒，呼气 4 秒。跟着自己的节奏，随时可以停下。</p>
+    ${u.breathing ? `<div id="breath-orb" class="${u.breathIn ? "inhale" : ""}" aria-hidden="true"></div>
+      <p id="breath-phase" role="status">${u.breathText}</p>
+      <p class="tiny muted" id="breath-round">第 ${u.breathRound} / 8 轮</p>
+      <button class="btn ghost block" style="margin-top:12px;" onclick="stopBreathing(false)">提前结束</button>`
+      : '<button class="btn primary block" style="margin-top:14px;" onclick="startBreathing()">开始呼吸放松（约 1 分钟）</button>'}`;
 }

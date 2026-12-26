@@ -8,21 +8,21 @@
 function renderCooler() {
   const el = document.getElementById("view-cooler");
   const u = ui.cooler;
-  let h = pageIntro("cooler") + `<section class="card cooler-compose"><p class="small muted">把想发出去的话放进来。这里只改写和建议，不替你决定要不要发。</p>
-    <textarea class="txt" maxlength="1000" placeholder="此刻想发出去的原文" oninput="coolerTyping(this.value)">${esc(u.text)}</textarea>
+  let h = pageIntro("cooler") + `<section class="card cooler-compose"><p class="small muted">用本机规则调整措辞。生成后可直接修改，复制前请核对原意。</p>
+    <textarea id="cooler-text" aria-label="要改写的原文" class="txt" maxlength="1000" placeholder="此刻想发出去的原文" oninput="coolerTyping(this.value)">${esc(u.text)}</textarea>
     <button id="cooler-submit" class="btn primary block" ${!u.text.trim() ? "disabled" : ""} onclick="runCooler()">${lifeIcon("cooler")}生成冷静版</button></section>`;
 
   if (u.result) {
     const r = u.result;
-    h += `<section class="card">
+    h += `<section id="cooler-result" class="card">
       <div class="row" style="align-items:center;justify-content:space-between;flex:none;">
         <h2 class="card-title" style="border:none;margin:0;padding:0;">对照</h2>
         <span class="level-badge lv-${r.level}">${levelLabel(r.level)}</span>
       </div>
       <p class="tiny muted" style="margin-top:10px;">原文</p>
       <p class="small" style="white-space:pre-wrap;">${esc(u.text.trim())}</p>
-      <p class="tiny muted" style="margin-top:12px;">冷静版</p>
-      <p class="small" style="white-space:pre-wrap;">${esc(r.rewritten)}</p>
+      <label class="lbl" style="margin-top:12px" for="cooler-edit">冷静版 · 可以直接修改</label>
+      <textarea class="txt" id="cooler-edit" oninput="editRewrite(this.value)">${esc(u.edit)}</textarea>
       <p class="small" style="margin-top:12px;">${esc(r.advice)}</p>`;
 
     if (r.waitMin > 0) {
@@ -34,8 +34,8 @@ function renderCooler() {
       </div>`;
     }
 
-    h += `<button class="btn ${coolerWaiting() ? "ghost" : ""} block" style="margin-top:10px;" onclick="copyCooler()">
-      ${u.copied ? "已复制冷静版" : coolerWaiting() ? "仍要复制（不建议现在发）" : "复制冷静版"}
+    h += `<button id="cooler-copy" ${u.edit.trim() ? "" : "disabled"} class="btn ${coolerWaiting() ? "ghost" : ""} block" style="margin-top:10px;" onclick="copyCooler()">
+      ${copyLabel()}
     </button></section>`;
   }
 
@@ -54,6 +54,7 @@ function renderCooler() {
   }
 
   el.innerHTML = h;
+  if (u.until) coolerTick();
 }
 
 function coolerWaiting() {

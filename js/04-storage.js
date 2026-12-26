@@ -11,15 +11,28 @@ const DB_STORE = "images";
 
 /* AI 识图配置（仅存本机浏览器，单独的 key） */
 const AI_CONFIG_KEY = "qingyu-ai-config";
+let pageConfig = null;
 function readAiConfig() {
-  try { return JSON.parse(localStorage.getItem(AI_CONFIG_KEY)) || {}; } catch (e) { return {}; }
+  if (pageConfig) return { ...pageConfig };
+  try {
+    const saved = JSON.parse(localStorage.getItem(AI_CONFIG_KEY)) || {};
+    const field = key => typeof saved[key] === "string" ? saved[key] : "";
+    return { baseUrl: field("baseUrl"), model: field("model"),
+      apiKey: field("apiKey"), remember: !!field("apiKey") };
+  } catch { return {}; }
 }
+
 function saveAiConfig(cfg) {
-  localStorage.setItem(AI_CONFIG_KEY, JSON.stringify({
+  const next = {
     baseUrl: (cfg.baseUrl || "").trim().replace(/\/+$/, ""),
     apiKey: (cfg.apiKey || "").trim(),
-    model: (cfg.model || "").trim()
-  }));
+    model: (cfg.model || "").trim(),
+    remember: !!cfg.remember
+  };
+  const persistent = { baseUrl: next.baseUrl, model: next.model };
+  if (next.remember) persistent.apiKey = next.apiKey;
+  localStorage.setItem(AI_CONFIG_KEY, JSON.stringify(persistent));
+  pageConfig = next;
 }
 
 function openDb() {
@@ -127,17 +140,32 @@ function compressImage(file) {
   });
 }
 
+// Keep the value we actually loaded. A stale tab must not replace newer records.
+let loadedRecords;
 function readStorage() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return emptyData();
-    return normalizeData(JSON.parse(raw));
-  } catch (e) {
+    const raw = localStorage.getItem(STORAGE_KEY) ?? null;
+    const data = raw === null ? emptyData() : JSON.parse(raw);
+    if (!data || !Array.isArray(data.moods)) throw Error("Invalid journal");
+    const result = normalizeData(data);
+    loadedRecords = raw;
+    return result;
+  } catch {
+    loadedRecords = undefined;
     return emptyData();
   }
 }
 
-function writeStorage(data) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+function storageMessage(error) {
+  if (error?.code === "changed") return "其他页面已修改记录，请先复制未保存的内容，再刷新页面";
+  if (error?.code === "unreadable") return "原记录无法读取，已停止写入以保护原数据";
+  return "写入失败，请检查浏览器存储权限或可用空间";
 }
 
+function writeStorage(data) {
+  if (loadedRecords === undefined) throw { code: "unreadable" };
+  if ((localStorage.getItem(STORAGE_KEY) ?? null) !== loadedRecords) throw { code: "changed" };
+  const raw = JSON.stringify(data);
+  localStorage.setItem(STORAGE_KEY, raw);
+  loadedRecords = raw;
+}

@@ -50,7 +50,7 @@ function tagToWeather(tagId) {
 const KEYWORDS = [
   ["sunny", ["轻松愉快", "开心", "高兴", "快乐", "幸福", "满足", "顺利", "感恩", "轻松", "愉快", "欣喜", "美好", "期待", "安心", "喜欢"]],
   ["cloudy", ["没什么", "还行", "一般", "普通", "平淡", "平静", "正常", "凑合"]],
-  ["overcast", ["低落", "难过", "失落", "郁闷", "无聊", "空虚", "疲惫", "累", "沮丧", "压抑"]],
+  ["overcast", ["伤心", "不舒服", "低落", "难过", "失落", "郁闷", "无聊", "空虚", "疲惫", "累", "沮丧", "压抑"]],
   ["rain", ["想哭", "委屈", "孤独", "心碎", "失望", "心酸", "眼泪", "哭"]],
   ["storm", ["受不了", "气死", "烦死", "愤怒", "生气", "崩溃", "讨厌", "火大", "暴躁", "爆炸"]],
   ["muggy", ["喘不过气", "忙不过来", "焦虑", "烦躁", "压力", "紧绷", "担心", "紧张", "心慌", "失眠"]],
@@ -134,6 +134,11 @@ function parseKey(key) {
   return new Date(parts[0] || 1970, (parts[1] || 1) - 1, parts[2] || 1);
 }
 
+function isJournalDate(key) {
+  return typeof key === "string" && /^\d{4}-\d{2}-\d{2}$/.test(key) &&
+    todayKey(parseKey(key)) === key;
+}
+
 function addDays(key, n) {
   const dt = parseKey(key);
   dt.setDate(dt.getDate() + n);
@@ -154,39 +159,35 @@ function monthKey(d) {
 /* ============================================================
    三、情绪天气：映射、评论、连雨、统计
    ============================================================ */
-// 关键词从长到短匹配，命中后把原文挖空，避免短词重复计分。
-function mapMood(text, tag) {
-  const bangs = (text.match(/[!！]/g) || []).length;
-  if (tag) {
-    const base = tagToWeather(tag);
-    if (bangs >= 3 && (base === "rain" || base === "overcast")) return "storm";
-    return base;
-  }
-  const scores = {};
-  WEATHERS.forEach((w) => { scores[w.id] = 0; });
-  let rest = text;
-  const items = KEYWORDS
-    .flatMap((pair) => pair[1].map((word) => ({ w: pair[0], word })))
-    .sort((a, b) => b.word.length - a.word.length);
-  for (const it of items) {
-    if (rest.includes(it.word)) {
-      scores[it.w] += 2;
-      rest = rest.split(it.word).join("\u0000".repeat(it.word.length));
-    }
-  }
-  if (/[…]{1,}|。{2,}/.test(text)) scores.fog += 1;
-  if (bangs >= 3) scores.storm += 2;
-  else if (bangs >= 2) scores.storm += 1;
+// 按最长词匹配；否定短语先消去，避免把“不开心”当成“开心”。
+const MOOD_WORDS = KEYWORDS.flatMap(([weather, words]) =>
+  words.map(word => ({ weather, word }))
+).sort((a, b) => b.word.length - a.word.length);
 
-  let best = "cloudy";
-  let bestScore = 0;
-  for (const id of PRIORITY) {
-    if (scores[id] > bestScore) {
-      best = id;
-      bestScore = scores[id];
+function mapMood(text, tag) {
+  // A manual selection always wins, even when the text is emphatic.
+  if (tag) return tagToWeather(tag);
+  const scores = Object.fromEntries(WEATHERS.map(w => [w.id, 0]));
+  const clauses = text.split(/(?:但是|不过|可是|然而|现在|后来|但(?!是|凡))/);
+  clauses.forEach((clause, i) => {
+    const weight = i === 0 ? 2 : 3;
+    let rest = clause
+      .replace(/(?:并非|不是|没有)(?:很|那么)?不(?:开心|高兴|快乐|顺利|轻松)/g, " ")
+      .replace(/(?:没(?:有)?|不(?:再|太|怎么|是)?|并非)(?:那么|这么|特别|很|感到|觉得|什么|一点|太)*(?:想哭|难过|焦虑|生气|愤怒|烦躁|紧张|失落|压力|累|孤独|疲惫|委屈|担心|伤心|迷茫|失眠)|压力(?:并不|不)大/g, " ")
+      .replace(/(?:没(?:有)?|不(?:再|太|怎么|是)?|并非)(?:那么|这么|特别|很|觉得|感到|太)*(?:开心|高兴|快乐|幸福|愉快|顺利|轻松|好过)/g, () => {
+        scores.overcast += weight;
+        return " ";
+      })
+      .replace(/不安心|不安宁|不安/g, "担心");
+    for (const { weather, word } of MOOD_WORDS) {
+      if (!rest.includes(word)) continue;
+      scores[weather] += weight;
+      rest = rest.split(word).join(" ");
     }
-  }
-  return bestScore === 0 ? "cloudy" : best;
+  });
+  if (/[…]|。{2,}/.test(text)) scores.fog += 1;
+  // Punctuation alone says little about whether a message is happy or angry.
+  return PRIORITY.reduce((best, id) => scores[id] > scores[best] ? id : best, "cloudy");
 }
 
 // 通用：按种子字符串从数组里稳定挑一条，同一种子结果固定。

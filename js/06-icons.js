@@ -22,12 +22,11 @@ function lifeIcon(name, cls) {
 
 function pageIntro(name) {
   const pages = {
-    weather: { label: "情绪手记", title: "今天，感觉怎么样？", text: "晴天或雨天，都值得被好好记下。", icon: "cloudy" },
     quest: { label: "生活小冒险", title: "给日常，一点新鲜感。", text: "从一件小事开始，和生活重新碰个面。", icon: "quest" },
     cooler: { label: "情绪缓冲站", title: "先缓一缓，再说。", text: "留一点空间给自己，也给想说的话。", icon: "cooler" },
     trivia: { label: "日常发现", title: "平凡里，藏着小惊喜。", text: "收藏一点好奇，让日子变得有意思。", icon: "trivia" },
     alarm: { label: "晚间小仪式", title: "把今天，轻轻放下。", text: "安顿好心事，再给明天留一点期待。", icon: "alarm" },
   };
   const page = pages[name];
-  return `<header class="page-intro"><div class="intro-copy"><p class="intro-label">${page.label}</p><h1>${page.title}</h1><p class="intro-description">${page.text}</p></div><div class="intro-art intro-art-${name}">${lifeIcon(page.icon, "intro-icon")}<span class="intro-dot"></span></div></header>`;
+  return `<header class="page-intro"><div class="intro-copy"><p class="intro-label">${page.label}</p><h1 tabindex="-1">${page.title}</h1><p class="intro-description">${page.text}</p></div><div class="intro-art intro-art-${name}">${lifeIcon(page.icon, "intro-icon")}<span class="intro-dot"></span></div></header>`;
 }

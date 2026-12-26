@@ -18,6 +18,7 @@ function renderQuest() {
   </section>
   <p class="rank-line">当前身份：<span>${questRank(streak.total)}</span></p>
 
+  ${questWeek(state.questLogs, t)}
   <button class="btn primary block" onclick="doDraw()">${lifeIcon("spark")}抽今日盲盒</button>`;
   if (questNote) h += `<p class="small muted">${esc(questNote)}</p>`;
 
@@ -96,4 +97,19 @@ function renderQuest() {
   h += `</section>`;
 
   el.innerHTML = h;
+}
+
+
+// 按有完成记录的日期统计，同一天完成多件也只计一天。
+function questWeek(logs, today) {
+  const dates = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
+  const done = new Set(logs.filter(log => log.status === "done").map(log => log.date));
+  const count = dates.filter(date => done.has(date)).length;
+  return `<section class="card quest-week">
+    <div class="section-heading"><h2>近七天</h2><span class="small muted">有 ${count} 天完成了冒险</span></div>
+    <ol>${dates.map(date => `<li class="${done.has(date) ? "done" : ""}" aria-label="${formatCnDate(date)}，${done.has(date) ? "已完成" : "无完成记录"}">
+      <span>${date === today ? "今天" : WEEK[parseKey(date).getDay()]}</span>
+      <strong>${done.has(date) ? "✓" : parseKey(date).getDate()}</strong>
+    </li>`).join("")}</ol>
+  </section>`;
 }

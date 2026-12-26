@@ -69,7 +69,7 @@ function toast(msg) {
   t.textContent = msg;
   t.classList.add("show");
   if (toastTimer) clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove("show"), 1800);
+  toastTimer = setTimeout(() => t.classList.remove("show"), msg.length > 18 ? 4400 : 1800);
 }
 
 /* ============================================================
@@ -78,9 +78,29 @@ function toast(msg) {
 function switchTab(tab) {
   activeTab = tab;
   renderAll();
+  window.scrollTo(0, 0);
+  document.querySelector(".view.active h1")?.focus({ preventScroll: true });
+}
+
+function applyTheme(dark) {
+  const button = document.getElementById("theme-btn");
+  document.documentElement.classList.toggle("night", dark);
+  document.querySelector('meta[name="theme-color"]').content = dark ? "#162628" : "#ffffff";
+  button.setAttribute("aria-pressed", String(dark));
+  button.title = dark ? "切换到日间模式" : "切换到夜间模式";
+  button.innerHTML = lifeIcon(dark ? "sunny" : "alarm");
 }
 
 function init() {
+  let dark = false;
+  try { dark = localStorage.getItem("qingyu-theme") === "night"; } catch {}
+  applyTheme(dark);
+  document.getElementById("theme-btn").addEventListener("click", () => {
+    dark = !dark;
+    applyTheme(dark);
+    try { localStorage.setItem("qingyu-theme", dark ? "night" : "day"); }
+    catch { toast("当前主题只在本页生效"); }
+  });
   document.getElementById("brand-icon").innerHTML = lifeIcon("cloudy");
   document.getElementById("data-icon").innerHTML = lifeIcon("archive");
   // 底部导航
@@ -93,14 +113,35 @@ function init() {
 
   // 数据弹窗
   const modal = document.getElementById("data-modal");
-  document.getElementById("data-btn").addEventListener("click", () => modal.classList.add("show"));
-  document.getElementById("modal-close").addEventListener("click", () => modal.classList.remove("show"));
-  modal.addEventListener("click", (e) => {
-    if (e.target === modal) modal.classList.remove("show");
+  const trigger = document.getElementById("data-btn");
+  const status = document.getElementById("backup-status");
+  trigger.addEventListener("click", () => {
+    status.textContent = drafts.size ? `还有 ${drafts.size} 份草稿。如需备份，请先把它们保存为记录。` : "";
+    modal.showModal();
+  });
+  const confirm = document.getElementById("import-confirm");
+  const choose = document.getElementById("import-btn");
+  const close = document.getElementById("modal-close");
+  let candidate = null, busy = false, readId = 0;
+  function clearPreview() {
+    readId++;
+    candidate = null;
+    confirm.hidden = true;
+  }
+  modal.addEventListener("close", () => { clearPreview(); trigger.focus(); });
+  modal.addEventListener("cancel", event => { if (busy) event.preventDefault(); });
+  document.getElementById("modal-close").addEventListener("click", () => modal.close());
+  modal.addEventListener("click", (event) => {
+    if (busy || event.target !== modal) return;
+    const r = modal.getBoundingClientRect();
+    if (event.clientX < r.left || event.clientX > r.right ||
+        event.clientY < r.top || event.clientY > r.bottom) modal.close();
   });
 
   // 导出
   document.getElementById("export-btn").addEventListener("click", () => {
+    clearPreview();
+    const id = readId;
     exportBundle().then((json) => {
       const blob = new Blob([json], { type: "application/json" });
       const url = URL.createObjectURL(blob);
@@ -108,32 +149,66 @@ function init() {
       a.href = url;
       a.download = `qingyu-${todayKey()}.json`;
       a.click();
-      URL.revokeObjectURL(url);
-      toast("已开始下载备份");
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      if (id === readId) status.textContent = "已开始下载备份。";
+    }).catch(() => {
+      if (id === readId) status.textContent = "备份导出失败，请检查本机图库是否可读取。";
     });
   });
 
   // 导入
   const fileInput = document.getElementById("import-file");
-  document.getElementById("import-btn").addEventListener("click", () => fileInput.click());
-  fileInput.addEventListener("change", () => {
-    const file = fileInput.files && fileInput.files[0];
+  choose.addEventListener("click", () => fileInput.click());
+  fileInput.addEventListener("change", async () => {
+    const file = fileInput.files?.[0];
     fileInput.value = "";
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      importBundle(String(reader.result || "")).then((err) => {
-        modal.classList.remove("show");
-        toast(err || "备份已恢复，图片也一起放回来了");
-      });
-    };
-    reader.readAsText(file);
+    if (!file || busy) return;
+    clearPreview();
+    const id = readId;
+    status.textContent = "正在检查备份…";
+    try {
+      const text = await file.text();
+      if (id !== readId || !modal.open) return;
+      const preview = readBackup(text);
+      status.textContent = preview.error || preview.summary;
+      if (preview.error) return;
+      candidate = text;
+      confirm.hidden = false;
+      confirm.focus();
+    } catch {
+      if (id === readId) status.textContent = "无法读取文件，请重新选择。";
+    }
+  });
+  confirm.addEventListener("click", async () => {
+    if (busy || !candidate) return;
+    const controls = [choose, confirm, close, document.getElementById("export-btn")];
+    busy = true;
+    controls.forEach(button => button.disabled = true);
+    status.textContent = "正在合并记录…";
+    try {
+      const error = await importBundle(candidate);
+      if (error) { status.textContent = error; return; }
+      modal.close();
+      toast("备份已合并");
+    } catch {
+      status.textContent = "导入未完成，请检查文件和浏览器可用空间。";
+    } finally {
+      busy = false;
+      controls.forEach(button => button.disabled = false);
+    }
   });
 
   // 定时器
-  setInterval(reminderTick, 10000);
+  setInterval(() => { checkJournalDay(); reminderTick(); }, 10000);
+  window.addEventListener("pageshow", checkJournalDay);
+  window.addEventListener("beforeunload", (event) => {
+    if (pendingDrafts.size) {
+      event.preventDefault();
+      event.returnValue = "";
+    }
+  });
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") reminderTick();
+    if (document.visibilityState === "visible") { checkJournalDay(); reminderTick(); }
   });
   setInterval(coolerTick, 250);
   setInterval(updateAlarmBig, 1000);

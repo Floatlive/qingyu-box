@@ -29,7 +29,7 @@ function emptyData() {
 }
 
 function isHm(v) {
-  return typeof v === "string" && /^\d{2}:\d{2}$/.test(v);
+  return typeof v === "string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(v);
 }
 function isSafeId(v) {
   return typeof v === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(v);
@@ -38,16 +38,28 @@ function isWeather(v) {
   return WEATHERS.some((w) => w.id === v);
 }
 
+function questMinutes(value) {
+  return Number.isFinite(value) && value > 0 && value <= 180 ? Math.max(1, Math.round(value)) : 15;
+}
+
 function normalizeData(raw) {
   const base = emptyData();
   if (!raw || typeof raw !== "object") return base;
   const o = raw;
 
+  const moodIds = new Set();
   const moods = Array.isArray(o.moods)
     ? o.moods.filter((m) =>
         m && typeof m === "object" &&
-        isSafeId(m.id) && typeof m.date === "string" &&
+        isSafeId(m.id) && isJournalDate(m.date) &&
         typeof m.text === "string" && isWeather(m.weather) && typeof m.comment === "string")
+      .map(m => {
+        const id = moodIds.has(m.id) ? uid() : m.id;
+        moodIds.add(id);
+        const tag = m.tag == null || MOOD_TAGS.some(t => t.id === m.tag) ? m.tag : m.weather;
+        return { ...m, id, tag };
+      })
+      .sort((a, b) => b.date.localeCompare(a.date))
     : [];
 
   const customQuests = Array.isArray(o.customQuests)
@@ -55,18 +67,22 @@ function normalizeData(raw) {
         q && typeof q === "object" &&
         isSafeId(q.id) && typeof q.text === "string" &&
         (q.difficulty === "easy" || q.difficulty === "mid" || q.difficulty === "hard"))
+      .map(q => ({ ...q, minutes: questMinutes(q.minutes) }))
     : [];
 
   const questLogs = Array.isArray(o.questLogs)
     ? o.questLogs.filter((q) =>
         q && typeof q === "object" &&
-        isSafeId(q.id) && typeof q.text === "string" && typeof q.date === "string")
+        isSafeId(q.id) && typeof q.text === "string" && isJournalDate(q.date))
+      .map(q => ({ ...q, questId: isSafeId(q.questId) ? q.questId : q.id,
+        minutes: questMinutes(q.minutes) }))
     : [];
 
   const coolerLogs = Array.isArray(o.coolerLogs)
     ? o.coolerLogs
         .filter((c) => c && typeof c === "object" && (c.id == null || isSafeId(c.id)) && typeof c.rewritten === "string")
         .slice(0, 30)
+        .map(c => ({ ...c, id: c.id || uid(), level: ["angry", "hot"].includes(c.level) ? c.level : "calm" }))
     : [];
 
   const trivia = Array.isArray(o.trivia)
@@ -79,6 +95,8 @@ function normalizeData(raw) {
     ? o.customTrivia.filter((t) =>
         t && typeof t === "object" &&
         isSafeId(t.id) && typeof t.name === "string" && typeof t.fact === "string")
+      .map(t => ({ ...t, category: "自选", aliases: Array.isArray(t.aliases)
+        ? t.aliases.filter(a => typeof a === "string" && a.trim()) : [] }))
     : [];
 
   const bedTasks = Array.isArray(o.bedTasks)
@@ -112,7 +130,7 @@ function normalizeData(raw) {
         label: r.label,
         enabled: r.enabled !== false,
         weekdays: Array.isArray(r.weekdays)
-          ? r.weekdays.filter((n) => typeof n === "number" && n >= 0 && n <= 6)
+          ? r.weekdays.filter((n) => Number.isInteger(n) && n >= 0 && n <= 6)
           : [0, 1, 2, 3, 4, 5, 6],
       }));
   } else {
@@ -156,20 +174,23 @@ function mergeData(current, incoming) {
   const inc = normalizeData(incoming);
   const moodDates = new Set(cur.moods.map((m) => m.date));
   const moods = cur.moods.slice();
+  const ids = new Set(moods.map(m => m.id));
   for (const mood of inc.moods) {
     if (moodDates.has(mood.date)) continue;
     moodDates.add(mood.date);
-    moods.push(mood);
+    const id = ids.has(mood.id) ? uid() : mood.id;
+    ids.add(id);
+    moods.push({ ...mood, id });
   }
   return {
     version: 1,
-    moods,
+    moods: moods.sort((a, b) => b.date.localeCompare(a.date)),
     customQuests: mergeById(cur.customQuests, inc.customQuests),
     questLogs: mergeById(cur.questLogs, inc.questLogs),
-    coolerLogs: mergeById(cur.coolerLogs, inc.coolerLogs).slice(-30),
+    coolerLogs: mergeById(cur.coolerLogs, inc.coolerLogs).slice(0, 30),
     trivia: mergeById(cur.trivia, inc.trivia),
     customTrivia: mergeById(cur.customTrivia, inc.customTrivia),
-    bedTasks: mergeById(cur.bedTasks, inc.bedTasks),
+    bedTasks: mergeById(cur.bedTasks, inc.bedTasks).slice(0, 30),
     bedHope: cur.bedHope.text ? cur.bedHope : inc.bedHope,
     alarm: cur.alarm,
     fired: Array.from(new Set(cur.fired.concat(inc.fired))).slice(-200),

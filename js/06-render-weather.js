@@ -19,10 +19,14 @@ function navIcon(name, cls) {
 const now0 = new Date();
 const ui = {
   aiConfig: readAiConfig(),
-  weather: { text: "", tag: null, calY: now0.getFullYear(), calM: now0.getMonth(), selected: todayKey(), confirmId: null, hydrated: false, moreTags: false,
+  weather: {
+    text: "", tag: null, editDate: todayKey(now0), localDay: todayKey(now0),
+    calY: now0.getFullYear(), calM: now0.getMonth(), selected: todayKey(now0),
+    confirmId: null, removed: null, discardConfirm: false, hydrated: false,
+    query: "", filter: "", limit: 21, period: "week", moreTags: false,
     aiBusy: false, aiMsg: null, aiOpen: false },
   quest: { openForm: false, text: "", difficulty: "easy", minutes: "15", error: null, confirmId: null },
-  cooler: { text: "", result: null, until: null, copied: false, confirmId: null },
+  cooler: { text: "", edit: "", result: null, until: null, copied: false, confirmId: null },
   trivia: { category: "动物", name: "", preview: null, imageId: null, error: null, hit: null, miss: null, confirmId: null, customName: "", customFact: "", customError: null, customConfirm: null,
     aiOpen: false, aiBusy: false, aiMsg: null, lastRandomId: null },
   alarm: {
@@ -59,38 +63,120 @@ function esc(s) {
 let activeTab = "weather";
 
 function renderAll() {
-  const d = new Date();
-  document.getElementById("top-date").textContent =
-    `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
   document.querySelectorAll(".tab").forEach((btn) => {
+    btn.setAttribute("aria-current", btn.dataset.tab === activeTab ? "page" : "false");
     btn.classList.toggle("on", btn.dataset.tab === activeTab);
   });
   document.querySelectorAll(".view").forEach((v) => {
     v.classList.toggle("active", v.dataset.view === activeTab);
   });
-  renderWeather();
-  renderQuest();
-  renderCooler();
-  renderTrivia();
-  renderAlarm();
+  // Read images and rebuild lists only for the visible view.
+  const render = { weather: renderWeather, quest: renderQuest, cooler: renderCooler,
+    trivia: renderTrivia, alarm: renderAlarm };
+  render[activeTab]();
 }
 
 /* ============================================================
    十四、情绪天气渲染
    ============================================================ */
+function journalIntro() {
+  const { editDate } = ui.weather;
+  const today = todayKey();
+  const now = editDate === today;
+  const recent = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
+  const byDate = new Map(state.moods.map(m => [m.date, m]));
+  return `<header class="page-intro journal-intro">
+    <div class="intro-copy">
+      <p class="intro-label">${editDate.slice(0, 4)}年${formatCnDate(editDate)}</p>
+      <h1 tabindex="-1">${now ? "今天的心情如何？" : "那天过得怎么样？"}</h1>
+      <p class="intro-description">${now ? "写下一句话，或选一个贴近此刻的心情。" : "正在回顾过去的日子，今天的记录会保留。"}</p>
+    </div>
+    <div class="recent-days" role="group" aria-label="选择最近七天的日记">
+      ${recent.map(key => {
+        const day = parseKey(key);
+        const entry = byDate.get(key);
+        const weather = entry?.weather;
+        return `<button type="button" data-day="${key}" data-weather="${weather || ""}"
+          aria-pressed="${key === editDate}" onclick="editJournalDay('${key}', false)"
+          aria-label="${formatCnDate(key)}，${weather ? weatherLabel(weather) : "未记录"}">
+          <span>${key === today ? "今天" : WEEK[day.getDay()]}</span>
+          <strong>${day.getDate()}</strong>
+          ${entry ? weatherGlyph(weather, "life-icon") : '<i aria-hidden="true"></i>'}
+        </button>`;
+      }).join("")}
+    </div>
+  </header>`;
+}
+
+function updateDraftControls() {
+  const u = ui.weather;
+  const date = u.editDate;
+  const hasDraft = drafts.has(date);
+  const followup = document.getElementById("journal-next");
+  if (followup) followup.hidden = hasDraft || !u.text.trim() && !u.tag;
+  const action = document.getElementById("edit-selected");
+  if (action && date === u.selected) action.textContent = calendarEditLabel(date);
+  const pending = pendingDrafts.has(date);
+  const status = document.getElementById("draft-status");
+  const saved = state.moods.some(m => m.date === date);
+  status.textContent = pending ? (hasDraft ? "仅暂存在此页面，关闭前请另存" : "本机草稿清理失败")
+    : hasDraft ? "草稿已存本机" : saved ? "已有记录" : "草稿仅存本机";
+  status.classList?.toggle?.("warning", pending);
+  const discard = document.getElementById("discard-draft");
+  discard.hidden = !hasDraft;
+  discard.textContent = u.discardConfirm ? "确认放弃" : "放弃草稿";
+  document.getElementById("cancel-discard").hidden = !u.discardConfirm;
+  const list = document.getElementById("other-drafts");
+  const dates = [...drafts.keys()].filter(key => key !== date && key <= todayKey()).sort().reverse();
+  list.hidden = dates.length === 0;
+  if (dates.length && list.childElementCount !== dates.length + 1) {
+    list.innerHTML = `<option value="">其他草稿 (${dates.length})</option>` +
+      dates.map(key => `<option value="${key}">${key}</option>`).join("");
+  }
+}
+
+function openActivity(tab) {
+  switchTab(tab);
+  if (tab === "alarm") {
+    const section = document.getElementById("breathing");
+    section.scrollIntoView({ block: "center" });
+    section.querySelector("button").focus({ preventScroll: true });
+  }
+}
+
+function nextActivity(weather) {
+  let tab = "quest", label = "看看今天的小冒险";
+  if (weather === "storm") {
+    tab = "cooler";
+    label = "想好再说，去冷静改写";
+  } else if (weather === "muggy" || weather === "fog") {
+    tab = "alarm";
+    label = "去入睡页做一轮呼吸练习";
+  } else if (weather === "overcast" || weather === "rain") {
+    tab = "trivia";
+    label = "换个心情，看看冷知识";
+  }
+  return `<button type="button" id="journal-next" onclick="openActivity('${tab}')">
+    ${lifeIcon(tab)}<span>${label}</span><span aria-hidden="true">→</span>
+  </button>`;
+}
+
 function renderWeather() {
   const el = document.getElementById("view-weather");
   const u = ui.weather;
-  const t = todayKey();
+  reconcileJournalDay();
+  const t = u.editDate;
+  const isToday = t === todayKey();
   const existing = state.moods.find((m) => m.date === t);
   if (!u.hydrated) {
-    u.text = existing ? existing.text : "";
-    u.tag = existing ? existing.tag : null;
+    const entry = drafts.get(t) || existing;
+    u.text = entry?.text || "";
+    u.tag = entry?.tag || null;
     u.hydrated = true;
   }
   const commonTags = MOOD_TAGS.slice(0, 6);
   const selectedExtra = MOOD_TAGS.find((item) => item.id === u.tag && !commonTags.includes(item));
-  const tagButton = (item) => `<button type="button" class="chip ${u.tag === item.id ? "on" : ""}" aria-pressed="${u.tag === item.id}" onclick="toggleMoodTag('${item.id}')">${commonTags.includes(item) ? weatherGlyph(item.w, "life-icon") : ""}<span>${item.label}</span></button>`;
+  const tagButton = (item) => `<button type="button" data-mood="${item.id}" class="chip ${u.tag === item.id ? "on" : ""}" aria-pressed="${u.tag === item.id}" onclick="toggleMoodTag('${item.id}')">${commonTags.includes(item) ? weatherGlyph(item.w, "life-icon") : ""}<span>${item.label}</span></button>`;
   const tagGroups = [
     { label: "轻松 · 有劲", weather: "sunny" },
     { label: "平淡 · 想歇歇", weather: "cloudy" },
@@ -101,20 +187,36 @@ function renderWeather() {
     { label: "迷茫 · 理不清", weather: "fog" },
   ];
   const trimmed = u.text.trim();
-  const weather = mapMood(trimmed, u.tag);
-  const comment = pickComment(weather, `${t}|${trimmed}|${u.tag || ""}`);
 
-  let html = pageIntro("weather");
 
-  if (hasRainStreak(state.moods)) {
+  let html = journalIntro();
+
+  if (isToday && hasRainStreak(state.moods)) {
     html += `<p class="card dashed small" style="padding:12px 14px;">连续三天是雨或雷。不必急着变晴，可以只做一件很小的事，比如出门走十分钟。</p>`;
   }
 
   // 记录卡片
-  html += `<section class="card mood-compose">
-    <p class="tiny mono muted">${formatCnDate(t)}</p>
-    <label class="lbl compose-label" for="mood-text" style="margin-top:10px;">${lifeIcon("note")}今天一句</label>
-    <textarea class="txt" id="mood-text" maxlength="200" placeholder="写今天的状态，或只选下面的标签" oninput="weatherTyping(this.value)">${esc(u.text)}</textarea>
+  html += `<div class="journal-layout">
+    <div class="journal-main">
+    <section class="card mood-compose" id="journal-editor">
+    <div class="section-heading">
+      <label class="compose-label" for="mood-text">${lifeIcon("note")}${isToday ? "今天一句" : "回忆这一天"}</label>
+      <div class="jump-links">
+        <button type="button" onclick="jumpToJournal('calendar')">日历</button>
+        <button type="button" onclick="jumpToJournal('history')">记录</button>
+      </div>
+      ${isToday ? "" : '<button id="return-today" class="text-action" onclick="editJournalDay(todayKey(), false)">回今天</button>'}
+    </div>
+    ${isToday ? "" : `<p class="editing-date">正在${existing ? "编辑" : "补记"} ${t.slice(0,4)}年${formatCnDate(t)}</p>`}
+    <div class="writing-area">
+      <textarea id="mood-text" maxlength="200" placeholder="${isToday ? "今天" : "那天"}发生了什么？" oninput="weatherTyping(this.value)">${esc(u.text)}</textarea>
+      <div class="writing-footer">
+        <span id="draft-status" class="tiny muted" role="status"></span>
+        <button id="discard-draft" class="text-action" hidden onclick="discardDraft()"></button>
+        <button id="cancel-discard" class="text-action" hidden onclick="ui.weather.discardConfirm=false;updateDraftControls()">取消</button>
+        <span id="mood-length" class="tiny muted">${u.text.length} / 200</span>
+      </div>
+    </div>
     <div id="mood-tags" role="group" aria-label="情绪状态" style="margin-top:10px;">
       <div class="mood-common">${commonTags.map(tagButton).join("")}</div>
       ${!u.moreTags && selectedExtra ? `<div class="mood-selected"><span class="tiny muted">已选</span>${tagButton(selectedExtra)}</div>` : ""}
@@ -125,65 +227,98 @@ function renderWeather() {
         </div>`).join("") : ""}
       </div>
     </div>
-    <button class="btn ghost block mood-more-toggle" aria-expanded="${u.moreTags}" aria-controls="mood-more" onclick="toggleMoodTags()">${u.moreTags ? "收起细分状态 −" : "更多状态 +"}</button>
+    <button class="btn ghost block mood-more-toggle" aria-expanded="${u.moreTags}" aria-controls="mood-more" onclick="toggleMoodTags()">${u.moreTags ? "收起更多心情 −" : "更多心情 ＋"}</button>
     <div id="weather-live">${weatherLiveHtml()}</div>
     <button id="mood-submit" class="btn primary block" style="margin-top:12px;" ${!trimmed && !u.tag ? "disabled" : ""} onclick="submitMood()">
-      ${existing ? "更新今天" : "记下今天"}
+      ${isToday ? (existing ? "更新记录" : "记下今天") : "保存 " + t + " 的记录"}
     </button>
-    <div class="row mood-tools">
-      <button class="btn ghost" ${u.aiBusy ? "disabled" : ""} onclick="runWeatherAi()">
-        ${u.aiBusy ? "识别中…" : "用 AI 帮我选"}
+    ${isToday && existing ? nextActivity(existing.weather) : ""}
+    <div class="mood-tools">
+      <select id="other-drafts" hidden aria-label="打开其他日期的草稿" onchange="if(this.value)editJournalDay(this.value)"></select>
+      <button id="weather-ai" class="btn ghost" onclick="ui.weather.aiBusy ? cancelAi('weather', true) : runWeatherAi()">
+        ${u.aiBusy ? "取消识别" : moodSuggestionLabel()}
       </button>
       <button class="btn ghost" style="flex:0 0 auto;" aria-expanded="${u.aiOpen}" onclick="toggleWeatherAiPanel()">AI 设置</button>
     </div>
-    ${u.aiMsg ? `<p class="small" style="margin-top:10px;color:var(--ink-soft);">${esc(u.aiMsg)}</p>` : ""}
-    ${u.aiOpen ? `
-      <div style="margin-top:12px;padding:14px;background:var(--card-2);border:1px solid var(--line);border-radius:var(--radius-sm);">
-        <div class="field">
-          <label class="lbl">接口地址 Base URL</label>
-          <input class="txt" value="${esc(ui.aiConfig.baseUrl)}" placeholder="https://api.openai.com/v1" oninput="ui.aiConfig.baseUrl=this.value"/>
-        </div>
-        <div class="field">
-          <label class="lbl">API 密钥</label>
-          <input class="txt" value="${esc(ui.aiConfig.apiKey)}" placeholder="sk-..." oninput="ui.aiConfig.apiKey=this.value"/>
-        </div>
-        <div class="field">
-          <label class="lbl">模型名</label>
-          <input class="txt" value="${esc(ui.aiConfig.model)}" placeholder="gpt-4o-mini" oninput="ui.aiConfig.model=this.value"/>
-        </div>
-        <button class="btn block" onclick="saveWeatherAiSettings()">保存设置</button>
-        <p class="tiny muted" style="margin-top:8px;">设置保存在本机浏览器；调用 AI 时，密钥和相关内容会发送给你配置的服务商。</p>
-      </div>` : ""}
+    ${u.aiMsg ? `<p id="weather-message" role="status" class="small" style="margin-top:10px;color:var(--ink-soft);">${esc(u.aiMsg)}</p>` : ""}
+    ${u.aiOpen ? aiSettingsPanel("weather") : ""}
   </section>`;
 
-  // 统计
-  html += statBlock("本周", countWeathers(state.moods, datesInWeek()));
-  html += statBlock("本月", countWeathers(state.moods, datesInMonth(u.calY, u.calM)));
+  html += `<section class="card history-card" id="history" tabindex="-1">
+    <div class="section-heading"><h2>${lifeIcon("note")}心情记录</h2>
+      <button type="button" id="reset-history" class="text-action" onclick="resetHistory()">清除筛选</button>
+    </div>
+    ${u.removed ? `<div class="undo-delete" role="status"><span>已删除 ${formatCnDate(u.removed.date)} 的记录</span>
+      <button class="text-action" id="undo-delete" onclick="undoMoodDelete()">撤销</button></div>` : ""}
+    <div class="history-tools">
+      <input id="history-query" type="search" class="txt" aria-label="搜索心情记录" placeholder="搜正文、日期或标签" value="${esc(u.query)}" oninput="filterHistory()">
+      <select id="history-filter" class="txt" aria-label="按天气筛选" onchange="filterHistory()">
+        <option value="">全部天气</option>
+        ${WEATHERS.map(w => `<option value="${w.id}" ${w.id === u.filter ? "selected" : ""}>${w.label}</option>`).join("")}
+      </select>
+    </div>
+    <p class="small muted history-count" role="status" id="history-count"></p>
+    <div id="history-results"></div>
+    <button id="history-more" class="btn ghost block" onclick="ui.weather.limit += 21; renderHistory()">查看更多</button>
+  </section>
+  </div>
+  <div class="journal-review" id="review">${reviewHtml()}</div>
+  </div>`;
+  el.innerHTML = html;
+  updateDraftControls();
+  renderHistory();
+}
 
-  // 月历
-  html += calendarHtml();
+function jumpToJournal(id) {
+  const target = document.getElementById(id);
+  target.focus({ preventScroll: true });
+  target.scrollIntoView({ block: "start" });
+}
 
-  // 最近
-  html += `<section class="card"><h2 class="card-title">${lifeIcon("note")}最近</h2>`;
-  if (state.moods.length === 0) {
-    html += `<p class="small muted">记下第一天之后，这里会出现天气卡片。</p>`;
-  } else {
-    html += state.moods.slice(0, 21).map((m) => `
-      <article class="entry" style="margin-bottom:12px;">
+function resetHistory() {
+  const input = document.getElementById("history-query");
+  input.value = "";
+  document.getElementById("history-filter").value = "";
+  filterHistory();
+  input.focus();
+}
+
+function filterHistory() {
+  const u = ui.weather;
+  u.query = document.getElementById("history-query").value;
+  u.filter = document.getElementById("history-filter").value;
+  u.limit = 21;
+  u.confirmId = null;
+  renderHistory();
+}
+
+function renderHistory() {
+  const u = ui.weather;
+  const query = u.query.trim().toLowerCase();
+  const labels = new Map(MOOD_TAGS.map(tag => [tag.id, tag.label]));
+  document.getElementById("reset-history").hidden = !u.query && !u.filter;
+  const matches = state.moods.filter(m =>
+    (!u.filter || m.weather === u.filter) &&
+    (!query || [m.text, m.date, formatCnDate(m.date), labels.get(m.tag), weatherLabel(m.weather)].join(" ").toLowerCase().includes(query))
+  );
+  document.getElementById("history-count").textContent = !state.moods.length
+    ? "记下第一天之后，这里会出现天气卡片。"
+    : matches.length ? `显示 ${Math.min(matches.length, u.limit)} / ${matches.length} 条` : "没找到记录，试试其他关键词或天气。";
+  document.getElementById("history-more").hidden = matches.length <= u.limit;
+  document.getElementById("history-results").innerHTML = matches.slice(0, u.limit).map(m => `
+      <article class="entry" data-weather="${m.weather}">
         ${weatherGlyph(m.weather, "glyph md")}
         <div class="body">
-          <p class="meta">${formatCnDate(m.date)} · ${weatherLabel(m.weather)}</p>
+          <p class="meta">${parseKey(m.date).getFullYear()}年${formatCnDate(m.date)} · ${weatherLabel(m.weather)}${labels.has(m.tag) ? " · " + labels.get(m.tag) : ""}</p>
           <p class="txt-line">${m.text ? esc(m.text) : "只选了标签"}</p>
           <p class="small muted" style="margin-top:2px;">${esc(m.comment)}</p>
-          <button class="btn ghost block" style="min-height:38px;margin-top:6px;" onclick="moodDelete('${m.id}')">
+          ${isJournalDate(m.date) && m.date <= todayKey() ? `<button class="text-action edit-entry" onclick="editJournalDay('${m.date}')">编辑</button>` : ""}
+          <button id="delete-${m.id}" class="text-action delete-entry" onclick="moodDelete('${m.id}')">
             ${u.confirmId === m.id ? "再点一次删除" : "删除这条"}
           </button>
+          ${u.confirmId === m.id ? `<button class="text-action" onclick="cancelMoodDelete('${m.id}')">取消</button>` : ""}
         </div>
       </article>`).join("");
-  }
-  html += `</section>`;
-
-  el.innerHTML = html;
 }
 
 function weatherLiveHtml() {
@@ -191,8 +326,8 @@ function weatherLiveHtml() {
   const trimmed = u.text.trim();
   if (!trimmed && !u.tag) return "";
   const weather = mapMood(trimmed, u.tag);
-  const comment = pickComment(weather, `${todayKey()}|${trimmed}|${u.tag || ""}`);
-  return `<div class="preview-box" style="margin-top:12px;">
+  const comment = pickComment(weather, `${u.editDate}|${trimmed}|${u.tag || ""}`);
+  return `<div class="preview-box" data-weather="${weather}">
     ${weatherGlyph(weather, "glyph")}
     <div style="min-width:0;">
       <p class="wlabel">${weatherLabel(weather)}</p>
@@ -201,25 +336,47 @@ function weatherLiveHtml() {
   </div>`;
 }
 
-function statBlock(title, rows) {
-  const total = rows.reduce((s, r) => s + r.count, 0);
-  const visible = rows.filter((r) => r.count > 0);
-  let h = `<section class="card"><h2 class="card-title">${title}</h2>`;
-  if (total === 0) {
-    h += `<p class="small muted">这一段还没有记录。</p>`;
-  } else {
-    h += visible.map((r) => {
-      const pct = Math.round((r.count / total) * 100);
-      return `<div class="stat-li">
-        <div class="stat-head"><span>${r.label}</span><span class="mono muted">${r.count} 天 · ${pct}%</span></div>
-        <div class="bar"><i style="width:${pct}%"></i></div>
-      </div>`;
-    }).join("");
-    const top = visible.slice().sort((a, b) => b.count - a.count)[0];
-    const topPct = Math.round((top.count / total) * 100);
-    h += `<p class="stat-verb">「${top.label}」出场最多，占了 ${topPct}%，这是你这一段最常出现的状态。</p>`;
-  }
-  return h + `</section>`;
+function reviewHtml() {
+  const { calY, calM, period } = ui.weather;
+  const weekly = period === "week";
+  const dates = weekly ? datesInWeek() : datesInMonth(calY, calM);
+  const rows = countWeathers(state.moods, dates).filter(r => r.count).sort((a,b) => b.count - a.count);
+  const total = rows.reduce((n, r) => n + r.count, 0);
+  const completed = new Set(state.questLogs.filter(q => q.status === "done" && dates.has(q.date)).map(q => q.date));
+  const shared = new Set(state.moods.filter(m => completed.has(m.date)).map(m => m.date));
+  return calendarHtml() + `<section class="card stat-card">
+    <div class="section-heading">
+      <h2>心情分布</h2>
+      <div class="period" role="group" aria-label="统计范围">
+        <button id="stat-week" aria-pressed="${weekly}" onclick="setPeriod('week')">本周</button>
+        <button id="stat-month" aria-label="${calY}年${calM + 1}月" aria-pressed="${!weekly}" onclick="setPeriod('month')">${calM + 1}月</button>
+      </div>
+    </div>
+    <p class="small muted" role="status">${weekly ? "本周" : calY + "年" + (calM + 1) + "月"}${total ? "记录了 " + total + " 天" : "还没有记录"}</p>
+    ${rows.map(r => {
+      const pct = Math.round(r.count * 100 / total);
+      return `<div class="mood-bar" data-weather="${r.id}">
+        <span>${r.label}</span><div class="bar"><i style="width:${pct}%"></i></div>
+        <span>${r.count} 天 · ${pct}%</span></div>`;
+    }).join("")}
+    ${completed.size ? `<p class="small activity-review">有 ${completed.size} 天完成了小冒险，其中 ${shared.size} 天也记了心情。</p>` : ""}
+  </section>`;
+}
+
+function refreshReview(focusId) {
+  document.getElementById("review").innerHTML = reviewHtml();
+  document.getElementById(focusId)?.focus?.({ preventScroll: true });
+}
+
+function setPeriod(period) {
+  ui.weather.period = period;
+  refreshReview("stat-" + period);
+}
+
+function calendarEditLabel(date) {
+  if (drafts.has(date)) return "继续草稿";
+  if (state.moods.some(entry => entry.date === date)) return "编辑这天";
+  return date === todayKey() ? "写下今天" : "补记这天";
 }
 
 function calendarHtml() {
@@ -231,12 +388,14 @@ function calendarHtml() {
   const byDate = new Map(state.moods.map((x) => [x.date, x]));
   const selectedEntry = byDate.get(u.selected);
 
-  let h = `<section class="card">
+  const today = todayKey();
+  let h = `<section class="card calendar-card" id="calendar" tabindex="-1">
     <div class="cal-head">
-      <h2>${y}年${m + 1}月</h2>
-      <div class="row" style="flex:0 0 auto;">
-        <button class="btn" style="min-height:40px;width:42px;padding:0;" onclick="calMove(-1)" aria-label="上个月">‹</button>
-        <button class="btn" style="min-height:40px;width:42px;padding:0;" onclick="calMove(1)" aria-label="下个月">›</button>
+      <h2 aria-live="polite">${y}年${m + 1}月</h2>
+      <div class="cal-nav">
+        <button id="cal-today" class="text-action" onclick="calToday()">今天</button>
+        <button id="cal-prev" onclick="calMove(-1)" aria-label="上个月">‹</button>
+        <button id="cal-next" onclick="calMove(1)" aria-label="下个月">›</button>
       </div>
     </div>
     <div class="cal-grid">
@@ -245,14 +404,16 @@ function calendarHtml() {
   for (let day = 1; day <= days; day++) {
     const key = todayKey(new Date(y, m, day));
     const entry = byDate.get(key);
-    h += `<button type="button" class="cal-cell ${u.selected === key ? "sel" : ""}" onclick="calSelect('${key}')">
+    h += `<button type="button" id="day-${key}" class="cal-cell ${u.selected === key ? "sel" : ""}" data-weather="${entry ? entry.weather : ""}"
+      aria-label="${formatCnDate(key)}，${entry ? weatherLabel(entry.weather) : "无记录"}" aria-pressed="${u.selected === key}" ${key === today ? 'aria-current="date"' : ""}
+      tabindex="${u.selected === key ? 0 : -1}" onkeydown="calKey(event)" onclick="calSelect('${key}')">
       <span>${day}</span>
       ${entry ? weatherGlyph(entry.weather, "glyph sm") : `<span class="glyph sm"></span>`}
     </button>`;
   }
-  h += `</div><div class="divider" style="margin-top:12px;"></div>`;
+  h += `</div><div class="selected-day" role="status">`;
   if (selectedEntry) {
-    h += `<div class="entry">
+    h += `<div class="entry" data-weather="${selectedEntry.weather}">
       ${weatherGlyph(selectedEntry.weather, "glyph md")}
       <div class="body">
         <p class="meta">${formatCnDate(selectedEntry.date)} · ${weatherLabel(selectedEntry.weather)}</p>
@@ -261,8 +422,12 @@ function calendarHtml() {
       </div>
     </div>`;
   } else {
-    h += `<p class="small muted">${formatCnDate(u.selected)} 没有记录。</p>`;
+    h += `<p class="small muted">${formatCnDate(u.selected)}${u.selected > today ? " 还没到这一天。" : " 暂无记录。"}</p>`;
   }
-  return h + `</section>`;
+  if (u.selected <= today) {
+    const action = calendarEditLabel(u.selected);
+    h += `<button class="btn block calendar-edit" id="edit-selected" onclick="editJournalDay('${u.selected}')">${action}</button>`;
+  }
+  return h + `</div></section>`;
 }
 

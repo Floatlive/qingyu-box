@@ -21,37 +21,21 @@ function renderTrivia() {
   <label class="dropzone" id="trivia-drop"
     ondragover="event.preventDefault();dragZone(1)" ondragleave="dragZone(0)" ondrop="dropImage(event)">
     ${u.preview
-      ? `<img src="${u.preview}" alt="已选择的配图"/>`
+      ? `<img src="${esc(u.preview)}" alt="已选择的配图"/>`
       : `${lifeIcon("photo", "photo-icon")}<span class="small muted">点这里从相册选择，或把图片拖进来</span>`}
-    <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" style="display:none;" onchange="pickImage(this)"/>
+    <input type="file" aria-label="选择配图" accept="image/jpeg,image/png,image/webp,image/gif" class="photo-input" onchange="pickImage(this)"/>
   </label>
   ${u.error ? `<p class="small" style="color:var(--stamp);">${esc(u.error)}</p>` : ""}
 
   <section class="card" style="padding:14px 16px;">
     <div class="row" style="flex:none;gap:10px;align-items:center;">
-      <button class="btn primary" style="flex:1;" ${u.aiBusy ? "disabled" : ""} onclick="runAiRecognize()">
-        ${u.aiBusy ? "识别中…" : "AI 自动识图"}
+      <button id="trivia-ai" ${u.loading ? "disabled" : ""} class="btn primary" style="flex:1;" onclick="ui.trivia.aiBusy ? cancelAi('trivia', true) : runAiRecognize()">
+        ${u.loading ? "处理图片中…" : u.aiBusy ? "取消识别" : "AI 自动识图"}
       </button>
-      <button class="btn ghost" style="flex:0 0 auto;" onclick="toggleAiPanel()">AI 设置</button>
+      <button class="btn ghost" style="flex:0 0 auto;" aria-expanded="${u.aiOpen}" onclick="toggleAiPanel()">AI 设置</button>
     </div>
-    ${u.aiMsg ? `<p class="small" style="margin-top:10px;color:var(--ink-soft);">${esc(u.aiMsg)}</p>` : ""}
-    ${u.aiOpen ? `
-      <div style="margin-top:12px;">
-        <div class="field">
-          <label class="lbl">接口地址 Base URL</label>
-          <input class="txt" value="${esc(ui.aiConfig.baseUrl)}" placeholder="https://api.openai.com/v1" oninput="ui.aiConfig.baseUrl=this.value"/>
-        </div>
-        <div class="field">
-          <label class="lbl">API 密钥</label>
-          <input class="txt" value="${esc(ui.aiConfig.apiKey)}" placeholder="sk-..." oninput="ui.aiConfig.apiKey=this.value"/>
-        </div>
-        <div class="field">
-          <label class="lbl">模型名（需支持图片）</label>
-          <input class="txt" value="${esc(ui.aiConfig.model)}" placeholder="gpt-4o-mini" oninput="ui.aiConfig.model=this.value"/>
-        </div>
-        <button class="btn block" onclick="saveAiSettings()">保存设置</button>
-        <p class="tiny muted" style="margin-top:8px;">设置保存在本机浏览器；调用 AI 时，密钥和相关内容会发送给你配置的服务商，可能产生费用。</p>
-      </div>` : ""}
+    ${u.aiMsg ? `<p id="trivia-message" role="status" class="small" style="margin-top:10px;color:var(--ink-soft);">${esc(u.aiMsg)}</p>` : ""}
+    ${u.aiOpen ? aiSettingsPanel("trivia") : ""}
   </section>
 
   <div>
@@ -67,12 +51,12 @@ function renderTrivia() {
     h += `<section class="card">
       <h2 class="card-title">添加我的冷知识</h2>
       <div class="field">
-        <label class="lbl">名称</label>
-        <input class="txt" maxlength="40" value="${esc(u.customName)}" placeholder="比如 我的钥匙、工位的多肉" oninput="ui.trivia.customName=this.value"/>
+        <label class="lbl" for="custom-name">名称</label>
+        <input id="custom-name" class="txt" maxlength="40" value="${esc(u.customName)}" placeholder="比如 我的钥匙、工位的多肉" oninput="ui.trivia.customName=this.value"/>
       </div>
       <div class="field">
-        <label class="lbl">内容</label>
-        <textarea class="txt" maxlength="300" placeholder="写一条你知道、想记住的小知识" oninput="ui.trivia.customFact=this.value">${esc(u.customFact)}</textarea>
+        <label class="lbl" for="custom-fact">内容</label>
+        <textarea id="custom-fact" class="txt" maxlength="300" placeholder="写一条你知道、想记住的小知识" oninput="ui.trivia.customFact=this.value">${esc(u.customFact)}</textarea>
       </div>
       ${u.customError ? `<p class="small" style="color:var(--stamp);margin-bottom:10px;">${esc(u.customError)}</p>` : ""}
       <button class="btn primary block" onclick="addCustomTrivia()">保存这条</button>
@@ -80,18 +64,18 @@ function renderTrivia() {
   }
 
   h += `<div>
-    <label class="lbl">${isCustom ? "我添加的" : "从库里选"}</label>
-    <select class="txt" onchange="ui.trivia.name=this.value">
+    <label class="lbl" for="trivia-options">${isCustom ? "我添加的" : "从库里选"}</label>
+    <select id="trivia-options" class="txt" onchange="changeTriviaName(this.value); renderTrivia()">
       <option value="">${isCustom ? "选择一条" : "选择主体"}</option>
       ${options.map((item) =>
-        `<option value="${esc(item.name)}" ${u.name === item.name ? "selected" : ""}>${item.name}</option>`
+        `<option value="${esc(item.name)}" ${u.name === item.name ? "selected" : ""}>${esc(item.name)}</option>`
       ).join("")}
     </select>
   </div>
 
   <div>
-    <label class="lbl">或自己输入</label>
-    <input class="txt" maxlength="40" value="${esc(u.name)}" placeholder="比如 猫、砖墙、蜂蜜" oninput="ui.trivia.name=this.value"/>
+    <label class="lbl" for="trivia-name">或自己输入</label>
+    <input id="trivia-name" class="txt" maxlength="40" value="${esc(u.name)}" placeholder="比如 猫、砖墙、蜂蜜" oninput="changeTriviaName(this.value)"/>
   </div>
 
   <div class="row" style="flex:none;gap:10px;">
@@ -102,13 +86,13 @@ function renderTrivia() {
   if (u.miss) h += `<p class="card small" style="padding:12px 14px;">${esc(u.miss)}</p>`;
 
   if (u.hit) {
-    h += `<article class="card">
+    h += `<article class="card" id="trivia-hit">
       <p class="tiny mono muted">${esc(u.hit.category)}</p>
       <h2 class="fact-name">${esc(u.hit.name)}<span class="cold-tag">冷度 ${coldLevel(u.hit.name)}%</span></h2>
       ${u.hit.ai ? `<p class="tiny muted">这条由 AI 识图生成，内容请自己再核对一下。</p>` : ""}
       ${u.hit.cross ? `<p class="tiny muted">这个条目在别的类别里，已经找过来了。</p>` : ""}
       <p class="small" style="line-height:1.7;margin-top:8px;">${esc(u.hit.fact)}</p>
-      <button class="btn primary block" style="margin-top:12px;" onclick="saveTrivia()">保存到收藏</button>
+      <button class="btn primary block" ${u.loading ? "disabled" : ""} style="margin-top:12px;" onclick="saveTrivia()">保存到收藏</button>
     </article>`;
   }
 
@@ -136,7 +120,7 @@ function renderTrivia() {
       <article class="entry" style="margin-bottom:12px;">
         <span class="thumb" data-thumb="${esc(item.imageId || "")}"></span>
         <div class="body">
-          <p class="meta">${formatCnDate(item.date)} · ${esc(item.category)}</p>
+          <p class="meta">${typeof item.date === "string" && item.date ? formatCnDate(item.date) : "日期未知"} · ${esc(item.category)}</p>
           <h3 style="font-size:18px;">${esc(item.name)}</h3>
           <p class="small muted">${esc(item.fact)}</p>
           <button class="btn ghost" style="min-height:38px;margin-top:6px;" onclick="triviaDelete('${item.id}')">
@@ -160,7 +144,7 @@ function loadThumbs() {
     }
     getImage(id).then((src) => {
       if (src) {
-        node.outerHTML = `<img class="thumb" src="${src}" alt="配图"/>`;
+        node.outerHTML = `<img class="thumb" src="${esc(src)}" alt="配图"/>`;
       }
     }).catch(() => {});
   });
