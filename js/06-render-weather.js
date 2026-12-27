@@ -24,7 +24,7 @@ const ui = {
     calY: now0.getFullYear(), calM: now0.getMonth(), selected: todayKey(now0),
     confirmId: null, removed: null, discardConfirm: false, hydrated: false,
     cause: "", intensity: null, detailsOpen: false,
-    query: "", filter: "", causeFilter: "", favoritesOnly: false, limit: 21, range: null, period: "last7", moreTags: false,
+    promptIndex: 0, query: "", filter: "", causeFilter: "", favoritesOnly: false, limit: 21, range: null, period: "last7", moreTags: false,
     aiBusy: false, aiMsg: null, aiOpen: false },
   quest: { maxMinutes: 0, limit: 10, openForm: false, text: "", difficulty: "easy", minutes: "15", error: null, confirmId: null },
   cooler: { text: "", edit: "", result: null, until: null, copied: false, confirmId: null },
@@ -89,6 +89,7 @@ function journalIntro() {
   const recent = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
   const byDate = new Map(state.moods.map(m => [m.date, m]));
   return `<header class="page-intro journal-intro">
+    <div class="sky-scene" aria-hidden="true"><i></i><b></b></div>
     <div class="intro-copy">
       <p class="intro-label">${editDate.slice(0, 4)}年${formatCnDate(editDate)}</p>
       <h1 tabindex="-1">${now ? "今天的心情如何？" : "那天过得怎么样？"}</h1>
@@ -119,11 +120,16 @@ function updateDraftControls() {
   if (followup) followup.hidden = hasDraft || !u.text.trim() && !u.tag;
   const action = document.getElementById("edit-selected");
   if (action && date === u.selected) action.textContent = calendarEditLabel(date);
+  const hint = document.getElementById("journal-prompt");
+  if (hint && !u.text) hint.hidden = false;
+  const example = document.getElementById("try-example");
+  if (example) example.hidden = !!u.text;
   const pending = pendingDrafts.has(date);
   const status = document.getElementById("draft-status");
   const saved = state.moods.some(m => m.date === date);
   status.textContent = pending ? (hasDraft ? "仅暂存在此页面，关闭前请另存" : "本机草稿清理失败")
     : hasDraft ? "草稿已存本机" : saved ? "已有记录" : "草稿仅存本机";
+  if (DEMO) status.textContent = hasDraft ? "临时草稿" : saved ? "体验记录" : "仅本次体验可见";
   status.classList?.toggle?.("warning", pending);
   const discard = document.getElementById("discard-draft");
   discard.hidden = !hasDraft;
@@ -160,7 +166,7 @@ function nextActivity(weather) {
     label = "换个心情，看看冷知识";
   }
   return `<button type="button" id="journal-next" onclick="openActivity('${tab}')">
-    ${lifeIcon(tab)}<span>${label}</span><span aria-hidden="true">→</span>
+    ${lifeIcon(tab)}<span>${label}</span>
   </button>`;
 }
 
@@ -249,7 +255,8 @@ function renderWeather() {
       <button id="return-today" class="text-action" onclick="editJournalDay(todayKey(), false)">回今天</button>
     </div>`}
     <div class="writing-area">
-      <textarea id="mood-text" maxlength="200" placeholder="${isToday ? "今天" : "那天"}发生了什么？" oninput="weatherTyping(this.value)">${esc(u.text)}</textarea>
+      <div id="journal-prompt" ${u.text ? "hidden" : ""}>${promptHtml()}</div>
+      <textarea id="mood-text" maxlength="200" placeholder="想写什么都可以…" oninput="weatherTyping(this.value)">${esc(u.text)}</textarea>
       <div class="writing-footer">
         <span id="draft-status" class="tiny muted" role="status"></span>
         <button id="discard-draft" class="text-action" hidden onclick="discardDraft()"></button>
@@ -290,7 +297,7 @@ function renderWeather() {
       <button id="weather-ai" class="btn ghost" onclick="ui.weather.aiBusy ? cancelAi('weather', true) : runWeatherAi()">
         ${u.aiBusy ? "取消识别" : moodSuggestionLabel()}
       </button>
-      <button class="btn ghost" style="flex:0 0 auto;" aria-expanded="${u.aiOpen}" onclick="toggleWeatherAiPanel()">AI 设置</button>
+      <button class="btn ghost personal-only" style="flex:0 0 auto;" aria-expanded="${u.aiOpen}" onclick="toggleWeatherAiPanel()">AI 设置</button>
     </div>
     ${u.aiMsg ? `<p id="weather-message" role="status" class="small" style="margin-top:10px;color:var(--ink-soft);">${esc(u.aiMsg)}</p>` : ""}
     ${u.aiOpen ? aiSettingsPanel("weather") : ""}
@@ -410,7 +417,7 @@ function weatherLiveHtml() {
 }
 
 function reviewHtml() {
-  return calendarHtml() + reportHtml();
+  return state.moods.length ? reportHtml() + calendarHtml() : calendarHtml() + reportHtml();
 }
 
 function refreshReview(focusId) {
@@ -480,5 +487,38 @@ function calendarHtml() {
     h += `<button class="btn block calendar-edit" id="edit-selected" onclick="editJournalDay('${u.selected}')">${action}</button>`;
   }
   return h + `</div></section>`;
+}
+
+
+// 灵感只改变问题。只有体验页允许填入例句，并且仅在空白时使用。
+const WRITING_PROMPTS = [
+  ["今天因为什么笑了？", "路口的狗狗认出了我，隔着半条街就开始摇尾巴。", "sunny", "生活", 8],
+  ["哪件事还挂在心上？", "明早要第一次独立开会，我有点担心会忘词。", "muggy", "工作", 6],
+  ["今天有没有一句话，没来得及说？", "说好一起吃饭，却又临时取消了。等了那么久，我真的很生气。", "storm", "人际", 7],
+  ["什么时候觉得最自在？", "关了手机，坐在阳台听雨，什么也不用赶。", "cloudy", "生活", 4]
+];
+
+function promptHtml() {
+  const prompt = WRITING_PROMPTS[ui.weather.promptIndex];
+  const question = ui.weather.editDate === todayKey() ? prompt[0] : prompt[0].replace("今天", "那天");
+  return `<span aria-live="polite">${lifeIcon("spark")}${question}</span>
+    <button type="button" class="text-action" id="next-prompt" onclick="nextPrompt()">换一句</button>
+    ${DEMO && !ui.weather.text ? '<button type="button" class="text-action" onclick="tryExample()" id="try-example">试填</button>' : ""}`;
+}
+function nextPrompt() {
+  ui.weather.promptIndex = (ui.weather.promptIndex + 1) % WRITING_PROMPTS.length;
+  document.getElementById("journal-prompt").innerHTML = promptHtml();
+  document.getElementById("next-prompt").focus({preventScroll:true});
+}
+function tryExample() {
+  const u = ui.weather;
+  if (!DEMO || u.text) return;
+  const [, text, tag, cause, intensity] = WRITING_PROMPTS[u.promptIndex];
+  u.tag = u.tag || tag;
+  u.cause = u.cause || cause;
+  u.intensity = u.intensity || intensity;
+  weatherTyping(text);
+  renderWeather();
+  document.getElementById("mood-submit")?.focus?.({preventScroll:true});
 }
 

@@ -3,13 +3,13 @@ const test = require('node:test'), assert = require('node:assert/strict');
 const html = fs.readFileSync(process.env.APP || 'index.html','utf8');
 const scripts = [...html.matchAll(/<script(?: src="([^"]+)")?>([\s\S]*?)<\/script>/g)]
   .map(([,file,source])=>file ? fs.readFileSync(file,'utf8') : source);
-function app(storage = new Map()) {
+function app(storage = new Map(), demo = false) {
   const nodes = {};
   const ctx = vm.createContext({
     AbortController, URL,
     localStorage:{get length(){return storage.size},key:i=>[...storage.keys()][i],
       removeItem:k=>storage.delete(k),getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},
-    document:{getElementById:id=>nodes[id]??={value:'',remove(){},classList:{add(){},remove(){}}},querySelectorAll:()=>[]},
+    document:{documentElement:{hasAttribute:name=>demo && name==="data-demo"},getElementById:id=>nodes[id]??={value:'',remove(){},classList:{add(){},remove(){}}},querySelectorAll:()=>[]},
     setTimeout(){},clearTimeout(){},console
   });
   const run = code=>vm.runInContext(code,ctx);
@@ -651,4 +651,62 @@ test('a failed audio device does not suppress the alert or its notification',()=
   assert.equal(run('messages.join()'),'开始收尾 · 22:40');
   assert.match(run('ui.alarm.notice'),/开始收尾/);
   assert.equal(run('readStorage().fired.length'),1);
+});
+
+test('the demo keeps records, drafts, preferences and images out of personal storage',async()=>{
+  const db=new Map([['qingyu-ai-config',JSON.stringify({apiKey:'private-test'})],['qingyu-palette','iris']]);
+  const normal=app(db);
+  normal("weatherTyping('个人日记');submitMood();weatherTyping('个人草稿')");
+  const before=[...db];
+  const run=app(db,true);
+  assert.equal(run("state.moods.length"),13);
+  assert.equal(run("ui.weather.text"),"");
+  assert.equal(run("readAiConfig().apiKey"),"");
+  assert.equal(run('state.alarm.reminders.some(r=>r.enabled)'),false);
+  run('journalStorage().setItem("qingyu-palette","lake");tryExample();submitMood()');
+  assert.equal(run("state.moods.length"),14);
+  await run("putImage('demo-photo','sample')");
+  assert.equal(await run("getImage('demo-photo')"),"sample");
+  assert.deepEqual([...db],before);
+  const reset=app(db,true);
+  assert.equal(reset("state.moods.length"),13);
+  assert.equal(await reset("getImage('demo-photo')"),null);
+  assert.equal(app(db)("ui.weather.text"),'个人草稿');
+});
+
+test('sample dates cross year boundaries and leave today available for an entry',()=>{
+  const run=app();
+  run("const samples=exampleJournal('2027-01-01')");
+  assert.equal(run("samples.moods[0].date"),'2026-12-31');
+  assert.equal(run("new Set(samples.moods.map(m=>m.date)).size"),13);
+  assert.equal(run("normalizeData(samples).questLogs.length"),3);
+  assert.equal(run("state.moods.length"),0);
+  assert.doesNotMatch(run("promptHtml()"),/试填/);
+});
+
+test('example suggestions respect typed text and existing mood choices',()=>{
+  const run=app(new Map(),true);
+  run("toggleMoodTag('cloudy');tryExample()");
+  assert.equal(run("ui.weather.tag"),'cloudy');
+  run("weatherTyping('自己写的句子');tryExample()");
+  assert.equal(run("ui.weather.text"),'自己写的句子');
+  assert.equal(run("state.moods.some(m=>m.date===todayKey())"),false);
+});
+
+test('weekly columns reveal escaped journal text and preserve the edited draft',()=>{
+  const run=app(new Map(),true);
+  run(`weatherTyping("未完成");state.moods[2].text="<img src=x>";state.moods[2].intensity=null;
+    inspectTrend({dataset:{date:state.moods[2].date}})`);
+  assert.match(run('reportHtml()'),/unmeasured/);
+  assert.match(run('document.getElementById("trend-note").innerHTML'),/&lt;img src=x&gt;/);
+  assert.equal(run("ui.weather.text"),"未完成");
+  assert.equal(run('reportHtml().split(\'class="trend-day"\').length-1'),7);
+});
+
+test('late arrival and unanswered messages can be softened without dropping waiting time',()=>{
+  const run=app();
+  assert.match(run("coolDown('你怎么又迟到了？我在这里等了半个小时！').rewritten"),/等了半个小时.*提前/);
+  assert.match(run("coolDown('你为什么还不回我的消息？').rewritten"),/方便/);
+  assert.equal(run("softenQuestion('你又迟到了？我今天必须先走。')"),null);
+  assert.equal(run("softenQuestion('他说你怎么又迟到了？')"),null);
 });

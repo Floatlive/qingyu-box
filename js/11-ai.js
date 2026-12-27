@@ -542,6 +542,7 @@ function toggleForecast() {
   renderAlarm();
 }
 function requestNotify() {
+  if (DEMO) return;
   if (typeof Notification === "undefined" || !Notification.requestPermission) {
     toast("当前浏览器不支持系统通知，页面内提醒仍可用");
     return;

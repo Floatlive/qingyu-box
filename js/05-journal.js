@@ -6,13 +6,13 @@ const draftSources = new Map();
 
 function readJournalDrafts() {
   try {
-    for (let n = 0; n < localStorage.length; n++) {
-      const key = localStorage.key(n);
+    for (let n = 0; n < journalStorage().length; n++) {
+      const key = journalStorage().key(n);
       if (!key || !key.startsWith(DRAFT_PREFIX)) continue;
       const date = key.slice(DRAFT_PREFIX.length);
       if (!isJournalDate(date)) continue;
       try {
-        const raw = localStorage.getItem(key);
+        const raw = journalStorage().getItem(key);
         draftSources.set(date, raw);
         const draft = JSON.parse(raw);
         if (typeof draft?.text !== "string" || draft.text.length > 200) continue;
@@ -33,13 +33,13 @@ function storeDraft(date, draft) {
   try {
     const key = DRAFT_PREFIX + date;
     const raw = draft ? JSON.stringify(draft) : null;
-    if ((localStorage.getItem(key) ?? null) !== (draftSources.get(date) ?? null)) {
+    if ((journalStorage().getItem(key) ?? null) !== (draftSources.get(date) ?? null)) {
       if (draft) pendingDrafts.add(date);
       else pendingDrafts.delete(date);
       return;
     }
-    if (raw) localStorage.setItem(key, raw);
-    else localStorage.removeItem(key);
+    if (raw) journalStorage().setItem(key, raw);
+    else journalStorage().removeItem(key);
     draftSources.set(date, raw);
     pendingDrafts.delete(date);
   } catch {

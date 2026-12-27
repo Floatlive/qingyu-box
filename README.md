@@ -1,10 +1,26 @@
 # 晴雨匣 · Qingyu Box
 
-**Current application version: v2.5.1**
+**Current application version: v2.6.0**
 
 A lightweight web app for recording feelings, organizing everyday life, and
 winding down before bed. It runs in desktop and mobile browsers, with a Simplified Chinese interface,
 adjustable display settings and local storage for personal records.
+
+## v2.6.0 · 试写与七日回顾
+
+在浏览器中打开 `index.html` 使用个人版。也可在地址末尾加上 `?demo=1` 进入体验版。
+
+- **试写**　点「换一句」切换写作提示。体验版里点「试填」，可同时填入示例文字、心情、原因和强度。修改后点「记下今天」。
+- **回顾**　选「近 7 天」或「本周」，点击有记录的日期即可查看对应原文，也可以接着编辑。柱高表示心情的强烈程度。圆点表示那天没填强度，空白表示没有记录。
+- **冷静**　输入关于迟到、久等或没收到回复的问句，可以试用本地规则改写。发送前请核对表达是否符合原意。
+
+### 生成离线 Demo
+
+```sh
+node tools/bundle.cjs --demo
+```
+
+打开 `output/demo.html` 即可试用，内含 13 条虚构日记。体验版不读取个人日记、草稿、配图或 AI 设置。所有更改只在当前页面有效，刷新或点「重置示例」即恢复原样。备份、外部 AI 调用和系统通知仅供个人版使用。需要长期记录时，请使用个人版。
 
 ## v2.5.1 · 作息和提醒输入
 
@@ -153,7 +169,7 @@ order. No framework or external runtime assets.
 
 ## Validation
 
-Run the 57 automated checks with Node.js. These cover journal interactions,
+Run the 62 automated checks with Node.js. These cover journal interactions,
 calendar navigation, restored adventures, duration filters, optional mood details and favorites, storage conflicts, backup merges, timer
 behavior and mocked provider responses.
 
@@ -163,6 +179,11 @@ node --test tests/*.test.cjs
 
 The optional browser test requires Python, Playwright and Chromium.
 Run `python tests/journal.py` from the repository root.
+
+The v2.6.0 demo was checked in Chromium on desktop and in narrow frames.
+The checks covered writing and saving a sample entry, inspecting a day in
+the weekly chart, a local message rewrite, drawing a short adventure, and
+restoring the original examples on reload. No physical phone was used.
 
 The v2.5.1 single-file build was exercised in Qt WebEngine at 320, 390,
 768, 860 and 1280 pixels across all five views. Tests included segmented

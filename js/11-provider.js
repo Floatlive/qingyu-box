@@ -91,6 +91,7 @@ function cancelAi(view, announce = false) {
 }
 
 async function requestSuggestion(view, cfg, messages, temperature, accept) {
+  if (DEMO) return false;
   const u = ui[view];
   if (!allowedEndpoint(cfg.baseUrl)) {
     u.aiMsg = endpointHint;

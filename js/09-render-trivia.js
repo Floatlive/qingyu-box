@@ -23,7 +23,7 @@ function renderTrivia() {
     <section class="card trivia-search">
     <div class="section-heading">
       <h2>${lifeIcon("trivia")}查冷知识</h2>
-      <div class="jump-links"><button onclick="jumpToPhoto()">照片与识图</button></div>
+      <div class="jump-links"><button onclick="jumpToPhoto()">${DEMO ? "添加配图" : "照片与识图"}</button></div>
     </div>
   <div>
     <p class="small muted" style="margin-top:12px">选择类别</p>
@@ -109,8 +109,8 @@ function renderTrivia() {
 
   h += `</div><div class="tool-column">
   <section class="card trivia-photo" id="trivia-photo">
-    <h2 class="card-title">${lifeIcon("photo")}照片与识图</h2>
-    <p class="small muted">可以给查询结果配图。只有主动使用 AI 识图时，照片才会发往配置的服务。</p>
+    <h2 class="card-title">${lifeIcon("photo")}${DEMO ? "添加配图" : "照片与识图"}</h2>
+    <p class="small muted">${DEMO ? "可以给查询结果配图，刷新后清除。" : "可以给查询结果配图。只有主动使用 AI 识图时，照片才会发往配置的服务。"}</p>
   <label class="dropzone" id="trivia-drop"
     ondragover="event.preventDefault();dragZone(1)" ondragleave="dragZone(0)" ondrop="dropImage(event)">
     ${u.preview
@@ -121,7 +121,7 @@ function renderTrivia() {
   ${u.preview ? `<button type="button" class="text-action" id="clear-photo" onclick="clearTriviaPhoto()">移除配图</button>` : ""}
   ${u.error ? `<p class="small" style="color:var(--stamp);">${esc(u.error)}</p>` : ""}
 
-    <div class="row" style="flex:none;align-items:center;">
+    <div class="row personal-only" style="flex:none;align-items:center;">
       <button id="trivia-ai" ${u.loading ? "disabled" : ""} class="btn" style="flex:1;" onclick="ui.trivia.aiBusy ? cancelAi('trivia', true) : runAiRecognize()">
         ${u.loading ? "处理图片中…" : u.aiBusy ? "取消识别" : "AI 自动识图"}
       </button>
@@ -133,7 +133,7 @@ function renderTrivia() {
 
   <section class="card"><h2 class="card-title">${lifeIcon("heart")}冷知识收藏</h2>`;
   if (state.trivia.length === 0) {
-    h += `<p class="small muted">保存之后，配图和句子会留在这台设备上。</p>`;
+    h += `<p class="small muted">${DEMO ? "收藏的冷知识和配图会显示在这里。" : "保存之后，配图和句子会留在这台设备上。"}</p>`;
   } else {
     h += state.trivia.map((item) => `
       <article class="entry">

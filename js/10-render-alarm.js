@@ -102,11 +102,11 @@ function renderAlarm() {
     <summary><span><strong>到点提醒</strong><span class="small muted">${alarm.reminders.length ? `${alarm.reminders.filter((reminder) => reminder.enabled && reminder.weekdays.length).length} 条生效 · 共 ${alarm.reminders.length} 条` : "还没有提醒，点此添加"}</span>
       <span class="small" id="next-reminder">${esc(nextReminderText(now))}</span></span><span class="detail-indicator" aria-hidden="true"></span></summary>
     <div class="detail-content">
-    <p class="small muted">请保持页面打开。关闭页面后提醒会停止，后台运行时可能延迟。</p>
-    <button class="btn block" style="margin-top:10px;" onclick="requestNotify()">
+    <p class="small muted">${DEMO ? "体验版只在页面内提醒，请保持页面打开。" : "请保持页面打开。关闭页面后提醒会停止，后台运行时可能延迟。"}</p>
+    <button class="btn block personal-only" style="margin-top:10px;" onclick="requestNotify()">
       ${u.perm === "granted" ? "通知已允许" : u.perm === "denied" ? "通知被拒绝" : "允许通知"}
     </button>
-    ${u.perm === "denied" ? `<p class="tiny muted" style="margin-top:8px;">可以在浏览器设置里重新允许。页面里的提醒仍然会显示。</p>` : ""}
+    ${!DEMO && u.perm === "denied" ? `<p class="tiny muted" style="margin-top:8px;">可以在浏览器设置里重新允许。页面里的提醒仍然会显示。</p>` : ""}
 
     <ul style="list-style:none;margin:14px 0 0;padding:0;">
       ${alarm.reminders.map((r) => `

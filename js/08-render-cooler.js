@@ -13,7 +13,7 @@ function renderCooler() {
     <section class="card cooler-compose">
     <div class="section-heading"><h2>${lifeIcon("note")}想说的话</h2><span class="small muted" id="cooler-count">${u.text.length} / 1000</span></div>
     <textarea id="cooler-text" aria-label="要改写的原文" class="txt" maxlength="1000" placeholder="此刻想发出去的原文" oninput="coolerTyping(this.value)">${esc(u.text)}</textarea>
-    <p class="small muted">本机改写，原文和结果会保存在此浏览器。复制前可以再编辑。</p>
+    <p class="small muted">${DEMO ? "试试改写这句示例，也可以换成自己的话。" : "本机改写，原文和结果会保存在此浏览器。复制前可以再编辑。"}</p>
     <button id="cooler-submit" class="btn primary block" ${!u.text.trim() ? "disabled" : ""} onclick="runCooler()">${lifeIcon("cooler")}生成冷静版</button></section>`;
 
   if (u.result) {
@@ -25,7 +25,7 @@ function renderCooler() {
       </div>
       <p class="tiny muted" style="margin-top:10px;">原文</p>
       <p class="small" style="white-space:pre-wrap;">${esc(u.text.trim())}</p>
-      <label class="lbl" style="margin-top:12px" for="cooler-edit">冷静版 · 可以直接修改</label>
+      <label class="lbl" style="margin-top:12px" for="cooler-edit">${r.rewritten === u.text.trim() ? "保留原句 · 可以直接修改" : "冷静版 · 可以直接修改"}</label>
       <textarea class="txt" id="cooler-edit" oninput="editRewrite(this.value)">${esc(u.edit)}</textarea>
       <p class="small" style="margin-top:12px;">${esc(r.advice)}</p>`;
 
@@ -47,7 +47,7 @@ function renderCooler() {
     <section class="card pause-card">
       <h2 class="card-title">${lifeIcon("quest")}先停一分钟</h2>
       <p class="small">想清楚最希望对方知道的一件事，再决定怎么说。离开这里做呼吸练习，回来还能接着写。</p>
-      <button class="btn block" id="pause-link" onclick="openActivity('alarm')">去做呼吸练习 →</button>
+      <button class="btn block" id="pause-link" onclick="openActivity('alarm')">去做呼吸练习</button>
     </section>
     <section class="card log-list"><h2 class="card-title">${lifeIcon("note")}最近改写</h2>`;
   if (state.coolerLogs.length > 0) {

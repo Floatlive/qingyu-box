@@ -15,7 +15,7 @@ let pageConfig = null;
 function readAiConfig() {
   if (pageConfig) return { ...pageConfig };
   try {
-    const saved = JSON.parse(localStorage.getItem(AI_CONFIG_KEY)) || {};
+    const saved = JSON.parse(journalStorage().getItem(AI_CONFIG_KEY)) || {};
     const field = key => typeof saved[key] === "string" ? saved[key] : "";
     return { baseUrl: field("baseUrl"), model: field("model"),
       apiKey: field("apiKey"), remember: !!field("apiKey") };
@@ -31,7 +31,7 @@ function saveAiConfig(cfg) {
   };
   const persistent = { baseUrl: next.baseUrl, model: next.model };
   if (next.remember) persistent.apiKey = next.apiKey;
-  localStorage.setItem(AI_CONFIG_KEY, JSON.stringify(persistent));
+  journalStorage().setItem(AI_CONFIG_KEY, JSON.stringify(persistent));
   pageConfig = next;
 }
 
@@ -48,6 +48,7 @@ function openDb() {
 }
 
 function putImage(id, dataUrl) {
+  if (DEMO) { trialImages.set(id, dataUrl); return Promise.resolve(); }
   return openDb().then(
     (db) =>
       new Promise((resolve, reject) => {
@@ -63,6 +64,7 @@ function putImage(id, dataUrl) {
 }
 
 function getImage(id) {
+  if (DEMO) { return Promise.resolve(trialImages.get(id) || null); }
   return openDb().then(
     (db) =>
       new Promise((resolve, reject) => {
@@ -78,6 +80,7 @@ function getImage(id) {
 }
 
 function deleteImage(id) {
+  if (DEMO) { trialImages.delete(id); return Promise.resolve(); }
   return openDb().then(
     (db) =>
       new Promise((resolve, reject) => {
@@ -144,8 +147,8 @@ function compressImage(file) {
 let loadedRecords;
 function readStorage() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY) ?? null;
-    const data = raw === null ? emptyData() : JSON.parse(raw);
+    const raw = journalStorage().getItem(STORAGE_KEY) ?? null;
+    const data = raw === null ? (DEMO ? exampleJournal() : emptyData()) : JSON.parse(raw);
     if (!data || !Array.isArray(data.moods)) throw Error("Invalid journal");
     const result = normalizeData(data);
     loadedRecords = raw;
@@ -164,8 +167,8 @@ function storageMessage(error) {
 
 function writeStorage(data) {
   if (loadedRecords === undefined) throw { code: "unreadable" };
-  if ((localStorage.getItem(STORAGE_KEY) ?? null) !== loadedRecords) throw { code: "changed" };
+  if ((journalStorage().getItem(STORAGE_KEY) ?? null) !== loadedRecords) throw { code: "changed" };
   const raw = JSON.stringify(data);
-  localStorage.setItem(STORAGE_KEY, raw);
+  journalStorage().setItem(STORAGE_KEY, raw);
   loadedRecords = raw;
 }

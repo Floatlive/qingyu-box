@@ -152,7 +152,24 @@ const ATTACKS = [
   [/真行/g, "这让我很意外", 1],
 ];
 
+// 只处理完整的日常问句。保留对方的等待时长，不改动引用或包含其他诉求的句子。
+function softenQuestion(text) {
+  const late = text.match(/^你(?:怎么|为什么)?(?:又|总是|老是)?(?:迟到|晚到)了?[？?!！。，,\s]*(?:我(?:在这里|在这|已经)?等(?:了|你了?)?([零一两二三四五六七八九十百半个\d]+(?:分钟|小时|分|天))[了!！。？?\s]*)?$/);
+  if (late) {
+    const wait = late[1] ? `我已经等了${late[1]}，` : "过了约好的时间，";
+    return wait + "有点着急。你大概还要多久到？下次如果会晚到，能提前跟我说一声吗？";
+  }
+  if (/^你(?:怎么|为什么)(?:又|一直|还|总是)?不回(?:我|我的)?(?:消息|信息)[呢啊吗!！。？?\s]*$/.test(text))
+    return "还没收到你的回复，我有点惦记。你方便的时候，能回我一句吗？";
+  return null;
+}
+
 function coolDown(original) {
+  const suggestion = softenQuestion(original.trim());
+  if (suggestion) return {
+    rewritten: suggestion, level: "hot", score: 2, waitMin: 10,
+    advice: "先说发生了什么，再说希望对方怎么做。发出前可以把感受改成自己的话。"
+  };
   let score = 0;
   let core = original;
   let changed = false;

@@ -39,6 +39,7 @@ function beep() {
   }
 }
 function sysNotify(title, body) {
+  if (DEMO) return;
   if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
   try { new Notification(title, { body }); } catch (e) {}
 }
@@ -122,7 +123,7 @@ function initDisplay() {
   for (const [name, key] of Object.entries(keys)) {
     fields[name][0].checked = true;
     try {
-      const stored = localStorage.getItem(key);
+      const stored = journalStorage().getItem(key);
       if (stored) fields[name].value = stored;
     } catch {}
   }
@@ -134,7 +135,7 @@ function initDisplay() {
   }
   function save(name) {
     update();
-    try { localStorage.setItem(keys[name], fields[name].value); }
+    try { journalStorage().setItem(keys[name], fields[name].value); }
     catch { toast("显示偏好仅在本页生效"); }
   }
   form.addEventListener("change", event => save(event.target.name));
@@ -149,7 +150,7 @@ function initDisplay() {
 
 function showBackupInfo() {
   let last;
-  try { last = Number(localStorage.getItem("qingyu-export-time")); } catch {}
+  try { last = Number(journalStorage().getItem("qingyu-export-time")); } catch {}
   const date = new Date(last);
   const time = last > 0 && Number.isFinite(date.getTime())
     ? "上次发起导出 " + date.toLocaleString("zh-CN", { hour12: false })
@@ -184,6 +185,7 @@ function initCover() {
 }
 
 function init() {
+  initDemo();
   initDisplay();
   initCover();
   document.getElementById("brand-icon").innerHTML = lifeIcon("cloudy");
@@ -244,7 +246,7 @@ function init() {
       a.href = url;
       a.download = `qingyu-${todayKey()}.json`;
       a.click();
-      try { localStorage.setItem("qingyu-export-time", String(Date.now())); } catch {}
+      try { journalStorage().setItem("qingyu-export-time", String(Date.now())); } catch {}
       showBackupInfo();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       if (id === readId) status.textContent = "已开始下载备份。";
