@@ -30,6 +30,16 @@ const BUILTIN_QUESTS = [
   { id: "q22", text: "向一个人问路，哪怕你认识路", difficulty: "hard", minutes: 10 },
   { id: "q23", text: "站着吃一样东西，不边走边看屏幕", difficulty: "easy", minutes: 10 },
   { id: "q24", text: "把口袋里的收据或过期票根清掉", difficulty: "easy", minutes: 5 },
+  { id: "q25", text: "给窗外的三种声音各取一个名字", difficulty: "easy", minutes: 3 },
+  { id: "q26", text: "从相册选一张普通的照片，给它写一句旁白", difficulty: "easy", minutes: 5 },
+  { id: "q27", text: "用三行字写一份今天的天气预报，最后一行留给自己", difficulty: "easy", minutes: 5 },
+  { id: "q28", text: "画一张从房间到门口的迷你寻宝图", difficulty: "easy", minutes: 8 },
+  { id: "q29", text: "选一件常用的东西，想想第一次得到它的那一天", difficulty: "easy", minutes: 3 },
+  { id: "q30", text: "找一件今天不用花钱就能享受的小事，去做十分钟", difficulty: "easy", minutes: 10 },
+  { id: "q31", text: "给桌上最不起眼的物件想一句博物馆展签", difficulty: "easy", minutes: 4 },
+  { id: "q32", text: "在纸上用五个圆圈画出五种不同的表情", difficulty: "easy", minutes: 5 },
+  { id: "q33", text: "选一个熟悉的角落，换个高度看看它", difficulty: "easy", minutes: 2 },
+  { id: "q34", text: "写下两件想尝试的小事，用抛硬币选出先做的那件", difficulty: "easy", minutes: 3 },
 ];
 
 function difficultyLabel(d) {
@@ -64,7 +74,7 @@ function drawQuest(data, now, rand, maxMinutes = 0) {
   for (const q of data.questLogs) {
     if (q.date === t) blocked.add(q.questId);
   }
-  const all = BUILTIN_QUESTS.concat(data.customQuests).filter(q => !maxMinutes || q.minutes <= maxMinutes);
+  const all = BUILTIN_QUESTS.concat(extraQuests(),data.customQuests).filter(q => !maxMinutes || q.minutes <= maxMinutes);
   const pool = all.filter((q) => !blocked.has(q.id));
   const source = pool.length > 0 ? pool : all;
   if (source.length === 0) return { data, note: "还没有任务。先添加一条自己的。" };

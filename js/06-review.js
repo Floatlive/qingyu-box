@@ -32,16 +32,16 @@ function rangeLabel(first, last) {
     ? `${short(first)} – ${short(last)}` : `${first} – ${last}`;
 }
 
-function intensityChart(days, stats) {
-  if (!stats.measured) return '<p class="small muted">这些记录还没填强度。点开「逐日查看」可选择一天补填。</p>';
+function intensityChart(days, stats, selected) {
+  if (!stats.measured) return '<p class="small muted">这段时间没有填写心情强度。</p>';
   if (days.length === 7) {
     return `<div class="trend-label"><span>平均强度 <strong>${stats.average}</strong> / 10</span>
-      <span class="muted">点选日期查看原文</span></div>${weeklyTrend(days, stats)}`;
+      <span class="muted">点选日期查看原文</span></div>${weeklyTrend(days, stats, selected)}`;
   }
   const bars = days.map(day => {
     const entry = stats.byDate.get(day);
     const { intensity: value } = moodDetails(entry);
-    return `<span data-weather="${entry?.weather || ""}">
+    return `<span data-trend-date="${day}" class="${day === selected ? "current" : ""}" data-weather="${entry?.weather || ""}">
       ${value ? `<i style="height:${value * 10}%"></i>` : entry ? "<b></b>" : ""}
     </span>`;
   }).join("");
@@ -60,11 +60,20 @@ function intensityChart(days, stats) {
 }
 
 function reviewChart(days, stats) {
+  const records = days.filter(day => stats.byDate.has(day));
+  const selected = stats.byDate.has(ui.weather.trendDate) ? ui.weather.trendDate : records[records.length - 1];
+  const pos = records.indexOf(selected);
   return `<div class="trend">
-    ${intensityChart(days, stats)}
+    ${intensityChart(days, stats, selected)}
+    ${records.length > 1 ? `<div class="trend-pager" role="group" aria-label="翻阅这段时间的日记">
+      <button type="button" id="trend-prev" aria-disabled="${pos === 0}" onclick="stepTrend(-1)">‹ 上一篇</button>
+      <span id="trend-position">${pos + 1} / ${records.length}</span>
+      <button type="button" id="trend-next" aria-disabled="${pos === records.length - 1}" onclick="stepTrend(1)">下一篇 ›</button>
+    </div>` : ""}
+    <div id="trend-note" aria-live="polite" aria-atomic="true">${trendNote(stats.byDate.get(selected))}</div>
     <details class="trend-table">
       <summary>逐日查看</summary>
-      ${days.slice().reverse().filter(day => stats.byDate.has(day)).map(day => {
+      ${records.slice().reverse().map(day => {
         const m = stats.byDate.get(day);
         const { intensity } = moodDetails(m);
         return `<button type="button" data-weather="${m.weather}" onclick="editJournalDay('${day}')" ${day > todayKey() ? "disabled" : ""}>
@@ -142,26 +151,54 @@ function trendNote(entry) {
     <button type="button" class="text-action" onclick="editJournalDay('${entry.date}')">${calendarEditLabel(entry.date)}</button>`;
 }
 
+// Only the preview changes. Keep the editor date and draft untouched.
 function inspectTrend(button) {
-  const entry = state.moods.find(m => m.date === button.dataset.date);
-  if (!entry) return;
-  document.querySelectorAll(".trend-day").forEach(b => b.setAttribute("aria-pressed", String(b === button)));
-  document.getElementById("trend-note").innerHTML = trendNote(entry);
+  stepTrend(0, button.dataset.date);
 }
 
-function weeklyTrend(days, stats) {
-  const latest = [...days].reverse().find(d => stats.byDate.has(d));
+function stepTrend(delta, from = ui.weather.trendDate, focusColumn = false) {
+  const { period, calY, calM } = ui.weather;
+  const range = reviewDates(period, calY, calM);
+  const entries = summarizeJournal(state.moods, range).byDate;
+  const days = [...range].filter(day => entries.has(day));
+  if (!delta && !entries.has(from)) return;
+  const index = (entries.has(from) ? days.indexOf(from) : days.length - 1) + delta;
+  const date = days[index];
+  if (!date) return;
+  ui.weather.trendDate = date;
+  document.querySelectorAll(".trend-day").forEach(b => {
+    const selected = b.dataset.date === date;
+    b.setAttribute("aria-pressed", String(selected));
+    if (selected && focusColumn) b.focus({ preventScroll: true });
+  });
+  document.querySelectorAll("[data-trend-date]").forEach(bar =>
+    bar.classList.toggle("current", bar.dataset.trendDate === date));
+  document.getElementById("trend-prev")?.setAttribute?.("aria-disabled", String(index === 0));
+  document.getElementById("trend-next")?.setAttribute?.("aria-disabled", String(index === days.length - 1));
+  const position = document.getElementById("trend-position");
+  if (position) position.textContent = `${index + 1} / ${days.length}`;
+  document.getElementById("trend-note").innerHTML = trendNote(entries.get(date));
+}
+
+function trendKey(event) {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+  event.preventDefault();
+  stepTrend(event.key === "ArrowLeft" ? -1 : 1, event.currentTarget.dataset.date, true);
+}
+
+function weeklyTrend(days, stats, selected) {
   return `<div class="week-trend" role="group" aria-label="按日期查看心情强度">
     ${days.map(day => {
       const m = stats.byDate.get(day);
       const { intensity } = moodDetails(m);
       const label = formatCnDate(day) + (m ? "，" + weatherLabel(m.weather) + (intensity ? "，强度 " + intensity : "，未填强度") : "，无记录");
       return `<button class="trend-day" type="button" data-date="${day}" aria-label="${label}"
-        aria-pressed="${day === latest}" data-weather="${m?.weather || ""}"
-        ${m ? 'onclick="inspectTrend(this)"' : "disabled"}>
+        aria-pressed="${day === selected}" data-weather="${m?.weather || ""}"
+        ${m ? 'onclick="inspectTrend(this)" onkeydown="trendKey(event)"' : "disabled"}>
         <span class="bar-slot">${intensity ? `<i style="height:${intensity * 10}%"><b>${intensity}</b></i>` : m ? '<i class="unmeasured"></i>' : ''}</span>
         <span>${day === todayKey() ? "今天" : parseKey(day).getDate() + "日"}</span>
       </button>`;
     }).join("")}
-  </div><div id="trend-note" aria-live="polite">${trendNote(stats.byDate.get(latest))}</div>`;
+  </div>`;
 }

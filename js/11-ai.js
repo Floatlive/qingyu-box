@@ -8,13 +8,16 @@
 // —— 情绪天气 ——
 function moodSuggestionLabel() {
   const cfg = readAiConfig();
-  return cfg.baseUrl && cfg.apiKey && cfg.model ? "用 AI 选心情" : "本机匹配心情";
+  return providerReady(cfg) ? "用 AI 选心情" : "本机匹配心情";
 }
 function weatherTyping(v) {
+  clearLetter();
   cancelAi("weather");
   ui.weather.aiMsg = null;
   document.getElementById("weather-message")?.remove();
   ui.weather.text = v;
+  const panel = document.getElementById("letter-panel");
+  if (ui.weather.letterOpen && panel) panel.outerHTML = letterPanel();
   captureDraft();
   updateDraftControls();
   document.getElementById("mood-length").textContent = v.length + " / 200";
@@ -26,14 +29,16 @@ function weatherTyping(v) {
 function toggleWeatherAiPanel() {
   ui.weather.aiOpen = !ui.weather.aiOpen;
   renderWeather();
+  if (ui.weather.aiOpen) document.getElementById("weather-setting-base")?.scrollIntoView?.({block:"center"});
 }
 async function runWeatherAi() {
   const u = ui.weather;
   if (u.aiBusy) return;
+  clearLetter();
   const text = u.text.trim();
   if (!text) { u.aiMsg = "先写一句话，再帮你选心情。"; renderWeather(); return; }
   const cfg = readAiConfig();
-  if (!cfg.baseUrl || !cfg.apiKey || !cfg.model) {
+  if (!providerReady(cfg)) {
     // 没配接口：回退本地关键词推断
     const w = mapMood(text, null);
     u.tag = MOOD_TAGS.some((t) => t.id === w) ? w : null;
@@ -65,6 +70,7 @@ function toggleMoodTags() {
   renderWeather();
 }
 function toggleMoodTag(id) {
+  clearLetter();
   cancelAi("weather");
   ui.weather.aiMsg = null;
   ui.weather.tag = ui.weather.tag === id ? null : id;
@@ -408,7 +414,7 @@ async function runAiRecognize() {
   if (t.aiBusy || t.loading) return;
   if (!t.preview) { t.aiMsg = "先选一张图，再让 AI 识别。"; t.aiOpen = true; renderTrivia(); return; }
   const cfg = readAiConfig();
-  if (!cfg.baseUrl || !cfg.apiKey || !cfg.model) {
+  if (!providerReady(cfg)) {
     t.aiMsg = "先在「AI 设置」里填好接口地址、密钥和模型名。";
     t.aiOpen = true; renderTrivia(); return;
   }

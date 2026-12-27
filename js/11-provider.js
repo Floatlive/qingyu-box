@@ -1,8 +1,26 @@
-/* Both suggestion tools use the same provider. No requests on load or typing. */
+// Local model servers may run without authentication. Remote services require a key.
+function providerReady(cfg) {
+  if (!cfg.baseUrl || !cfg.model) return false;
+  if (cfg.apiKey) return true;
+  try {
+    return ["localhost","127.0.0.1","[::1]"].includes(new URL(cfg.baseUrl).hostname);
+  } catch { return false; }
+}
+
+function chooseLocalModel(view) {
+  const endpoint = "http://127.0.0.1:11434/v1";
+  changeEndpoint(endpoint,view+"-setting-key");
+  ui.aiConfig.model = "";
+  ui.aiConfig.remember = false;
+  renderAiView(view);
+  document.getElementById(view+"-setting-model")?.focus?.();
+}
 function aiSettingsPanel(view) {
   const cfg = ui.aiConfig;
   const id = view + "-setting";
   return `<div class="ai-settings">
+    <button type="button" class="text-action" onclick="chooseLocalModel('${view}')">填入本机 Ollama 地址</button>
+    <p class="tiny muted">请先启动模型服务，填写已安装的模型名。本机免鉴权服务可以留空密钥。</p>
     <label for="${id}-base">接口地址</label>
     <input id="${id}-base" class="txt" type="url" value="${esc(cfg.baseUrl)}" placeholder="https://api.openai.com/v1"
       oninput="changeEndpoint(this.value, '${id}-key')">
@@ -14,7 +32,7 @@ function aiSettingsPanel(view) {
     <label class="keep-key"><input type="checkbox" ${cfg.remember ? "checked" : ""}
       onchange="ui.aiConfig.remember=this.checked"> 在这个浏览器中记住密钥</label>
     <p class="tiny muted">不勾选时，刷新或关闭页面后需重新输入。勾选后密钥以明文保存在本机。两页共用设置。</p>
-    <p class="tiny muted">点击 AI 识别时，所选文字或照片会发送给设置的服务商，可能产生费用。</p>
+    <p class="tiny muted">点击发送给 AI、用 AI 选心情或 AI 自动识图时，当前文字或所选照片会发送给设置的服务商，可能产生费用。</p>
     <button class="btn primary block" onclick="applyAiSettings('${view}')">保存设置</button>
     <button class="btn ghost block" onclick="applyAiSettings('${view}', true)">清除密钥</button>
   </div>`;
@@ -50,6 +68,7 @@ function applyAiSettings(view, forget = false) {
   }
   try {
     saveAiConfig(next);
+    clearLetter();
     ui.aiConfig = readAiConfig();
     for (const name of ["weather", "trivia"]) {
       cancelAi(name);
@@ -79,6 +98,7 @@ function cancelAi(view, announce = false) {
   const task = u.request;
   u.request = null;
   u.aiBusy = false;
+  if (view === "weather") u.letterBusy = false;
   clearTimeout(task.timer);
   task.controller.abort();
   if (announce) {
@@ -86,7 +106,10 @@ function cancelAi(view, announce = false) {
     renderAiView(view);
   } else {
     const btn = document.getElementById(view === "weather" ? "weather-ai" : "trivia-ai");
-    if (btn) btn.textContent = view === "weather" ? moodSuggestionLabel() : "AI 自动识图";
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = view === "weather" ? moodSuggestionLabel() : "AI 自动识图";
+    }
   }
 }
 
@@ -113,7 +136,7 @@ async function requestSuggestion(view, cfg, messages, temperature, accept) {
   try {
     const response = await fetch(cfg.baseUrl + "/chat/completions", {
       method: "POST", redirect: "error", credentials: "omit", signal: task.controller.signal,
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + cfg.apiKey },
+      headers: { "Content-Type": "application/json", ...(cfg.apiKey ? { Authorization: "Bearer " + cfg.apiKey } : {}) },
       body: JSON.stringify({ model: cfg.model, messages, temperature })
     });
     if (!response.ok) {
@@ -136,6 +159,7 @@ async function requestSuggestion(view, cfg, messages, temperature, accept) {
     if (u.request === task) {
       u.request = null;
       u.aiBusy = false;
+      if (view === "weather") u.letterBusy = false;
       renderAiView(view);
     }
   }

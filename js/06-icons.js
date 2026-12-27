@@ -25,11 +25,11 @@ function lifeIcon(name, cls) {
 
 function pageIntro(name) {
   const pages = {
-    quest: { label: "生活小冒险", title: "今天试点新鲜的", text: "抽一件力所能及的小事。", icon: "quest" },
-    cooler: { label: "情绪缓冲站", title: "先缓一缓，再说", text: "写下原话，再看看另一种说法。", icon: "cooler" },
-    trivia: { label: "日常发现", title: "今天发现了什么？", text: "查一查，也可以随手收藏。", icon: "trivia" },
-    alarm: { label: "晚间小仪式", title: "把今天轻轻放下", text: "安排好作息，给明天留点期待。", icon: "alarm" },
+    quest: { label: "生活小冒险", title: "今天试点新鲜的", text: "抽一件力所能及的小事。" },
+    cooler: { label: "情绪缓冲站", title: "先缓一缓，再说", text: "写下原话，再看看另一种说法。" },
+    trivia: { label: "日常发现", title: "今天发现了什么？", text: "查一查，也可以随手收藏。" },
+    alarm: { label: "晚间小仪式", title: "把今天轻轻放下", text: "安排好作息，给明天留点期待。" },
   };
   const page = pages[name];
-  return `<header class="page-intro"><div class="intro-copy"><p class="intro-label">${page.label}</p><h1 tabindex="-1">${page.title}</h1><p class="intro-description">${page.text}</p></div><div class="intro-art intro-art-${name}">${lifeIcon(page.icon, "intro-icon")}</div></header>`;
+  return `<header class="page-intro"><div class="intro-copy"><p class="intro-label">${page.label}</p><h1 tabindex="-1">${page.title}</h1><p class="intro-description">${page.text}</p></div><div class="intro-art art-${name}" aria-hidden="true"></div></header>`;
 }

@@ -5,10 +5,18 @@ const root = path.resolve(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const args = process.argv.slice(2);
 const demo = args.includes('--demo');
+function inlineStyle(file) {
+  const css = read(file).replace(/url\(\.\.\/assets\/fluent\/([a-z]+)\.svg\)/g, (_, icon) => {
+    const svg = read('assets/fluent/' + icon + '.svg');
+    return 'url(data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64') + ')';
+  });
+  return '<style>' + css + '</style>';
+}
 const page = read('index.html')
+  .replace('</head>', '<!--\n' + read('assets/fluent/LICENSE.txt') + '\n-->\n</head>')
   .replace('<html lang="zh-CN">', demo ? '<html lang="zh-CN" data-demo>' : '<html lang="zh-CN">')
   .replace(/<link rel="stylesheet" href="([^"?]+)(?:\?[^"]*)?"\s*\/>/g,
-    (_, file) => '<style>' + read(file) + '</style>')
+    (_, file) => inlineStyle(file))
   .replace(/<script src="([^"]+)"><\/script>/g,
     (_, file) => '<script>' + read(file) + '</script>');
 if (/<script src=|<link rel="stylesheet"/.test(page)) throw Error('Unbundled assets');

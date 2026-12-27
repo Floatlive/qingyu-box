@@ -708,7 +708,6 @@ body{font-variant-numeric:tabular-nums}
 @media (max-width:859px){
   .page-intro::before{right:12%;width:70px;height:70px;top:-26px}
   .page-intro::after{width:110%;bottom:-99%}
-  .journal-intro .intro-description{display:none}
   .journal-intro .intro-label{margin-bottom:1px}
   .journal-intro{gap:9px;padding:14px 16px}
   .mood-extras{margin:2px 0}
@@ -843,31 +842,9 @@ body{font-variant-numeric:tabular-nums}
 }
 
 /* 日记本和七日回顾 */
-.demo-line,[data-demo] .personal-only{display:none!important}
-[data-demo] .demo-line{display:flex!important;align-items:center;gap:9px;color:var(--muted);font-size:14px;margin:0 auto 12px;max-width:740px}
-.demo-line strong{color:var(--accent-2);font-weight:650}
-.demo-line strong::after{content:"";border-right:1px solid var(--line);margin-left:9px}
+[data-demo] .personal-only,.demo-line{display:none!important}
+[data-demo] .demo-line{display:inline!important}
 #demo-reset{color:var(--accent-2);background:var(--card-2);font-weight:600}
-.journal-intro{background:linear-gradient(115deg,var(--sky,#dff4f1),var(--horizon,#fff2cc));min-height:150px}
-.journal-intro::before{width:64px;height:64px;right:auto;top:20%;left:39%;background:#ffcf66;box-shadow:0 0 0 14px #ffdf8540,0 0 0 30px #ffeb9b33}
-.journal-intro::after{display:none}
-.sky-scene{position:absolute;inset:0;pointer-events:none;z-index:-1;
- background:radial-gradient(ellipse 23% 62% at 49% 115%,#6fbaa8 99%,transparent 100%),
- radial-gradient(ellipse 19% 50% at 31% 130%,#93cabb 99%,transparent 100%),
- radial-gradient(ellipse 28% 80% at 60% 117%,#a4d7ba 99%,transparent 100%),
- radial-gradient(ellipse 28% 65% at 34% 121%,#b7dfce 99%,transparent 100%),
- radial-gradient(ellipse 65% 60% at 83% 135%,#96cdbd 99%,transparent 100%)}
-.sky-scene i,.sky-scene b{position:absolute;left:34%;top:29%;transform:rotate(-12deg)}
-.sky-scene b{left:36%;top:40%;transform:rotate(8deg) scale(.72)}
-.sky-scene i::after,.sky-scene i::before,.sky-scene b::after,.sky-scene b::before{content:"";position:absolute;width:10px;height:7px;border-top:2px solid #478579;border-radius:70%}
-.sky-scene :is(i,b)::before{transform:rotate(30deg)}
-.sky-scene :is(i,b)::after{left:8px;transform:rotate(-30deg)}
-.night .sky-scene{opacity:.32}
-.night .journal-intro::before{background:#ffe49c;opacity:.76}
-.journal-intro .intro-description{max-width:29ch;color:var(--ink)}
-.journal-intro .recent-days button:not([aria-pressed="true"]){background:#ffffffde}
-.night .journal-intro .recent-days button:not([aria-pressed="true"]){background:#17292df0}
-.journal-intro .recent-days span{font-size:14px}
 #journal-prompt{display:flex;align-items:center;gap:4px;margin:0 -3px 4px;color:var(--ink-soft);font-size:14px;flex-wrap:wrap}
 #journal-prompt>span{flex:1;min-width:108px}
 #journal-prompt svg{width:18px;height:18px;color:var(--accent-2);margin-right:6px}
@@ -875,46 +852,56 @@ body{font-variant-numeric:tabular-nums}
 #try-example{background:var(--card-2);border:1px solid var(--line);border-radius:9px;font-weight:600}
 
 #journal-next span:last-child{margin-left:0}
-.week-trend{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:8px 0 12px}
+.week-trend{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin:8px 0 4px}
 .trend-day{display:grid;grid-template-rows:105px 28px;align-items:center;padding:0;border:1px solid transparent;
  color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums;border-radius:10px;background:none}
 .trend-day:disabled{opacity:.6}
-.trend-day[aria-pressed="true"],.trend-day:enabled:hover{background:var(--mood-wash);color:var(--ink)}
+.trend-day[aria-pressed="true"]{background:var(--mood-wash);color:var(--ink)}
+@media(hover:hover){.trend-day:enabled:hover{background:var(--mood-wash);color:var(--ink)}}
 .trend-day[aria-pressed="true"]{border-color:var(--mood-color)}
 .bar-slot{display:flex;height:80px;align-self:end;justify-content:center;align-items:flex-end;border-bottom:1px solid var(--line)}
 .bar-slot i{position:relative;width:52%;max-width:23px;background:var(--mood-color);border-radius:6px 6px 2px 2px}
 .bar-slot b{position:absolute;bottom:100%;left:0;width:100%;color:var(--ink);font-style:normal;font-size:13px}
 .bar-slot .unmeasured{width:7px;height:7px;border-radius:100%}
-#trend-note{background:var(--card-2);padding:13px 15px 5px;border-radius:13px}
+.trend-pager{display:flex;justify-content:space-between;align-items:center;gap:4px;
+  margin:4px 0 6px;font-size:.875rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.trend-pager button{min-height:44px;padding:0 10px;border:none;background:transparent;
+  color:var(--accent-2);font-size:.9375rem;font-weight:600;border-radius:12px}
+.trend-pager button[aria-disabled=true]{color:var(--muted);font-weight:400;cursor:default}
+.trend-pager button[aria-disabled=false]:is(:active,:hover){background:var(--line-soft)}
+.trend-bars .current{background:var(--card-2);outline:1px solid var(--accent-2);border-radius:4px}
+#trend-note{margin-top:6px;background:var(--card-2);padding:13px 15px 5px;border-radius:13px}
 #trend-note .note-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px;font-size:14px;color:var(--ink-soft)}
 #trend-note .life-icon{width:20px;color:var(--mood-color);margin-right:6px}
 #trend-note p{margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
 #trend-note button{padding:0}
+@media(max-width:430px){
+  .recent-days,.week-trend,.cal-grid{gap:0;margin-inline:-8px}
+  .journal-intro .recent-days button,.cal-cell:not(.pad){border-inline:2px solid transparent}
+  .journal-intro .recent-days button[aria-pressed],.cal-grid .cal-cell:not(.pad){background-clip:padding-box}
+  :is(.cal-cell,.trend-day,.recent-days button):focus-visible{position:relative;z-index:1;outline-offset:-2px}
+  .cal-cell[aria-current]{box-shadow:inset 0 0 0 1px var(--accent)}
+  .trend-day{border-radius:8px}
+  .trend-label{flex-wrap:wrap;column-gap:8px}
+}
+@media(max-width:359px){
+  .journal-intro .recent-days button{border-inline-width:1px}
+  .trend-pager button{padding:0 6px}
+}
 @media(min-width:860px){
-  [data-demo] .demo-line{max-width:none;margin-top:-9px}
   .journal-layout{grid-template-columns:minmax(0,1.44fr) minmax(335px,1fr)}
-  .journal-intro .intro-description{max-width:21em}
   .tab{font-size:16px}
 }
-@media(max-width:1020px) and (min-width:860px){
-  .journal-intro .intro-description{font-size:14px;max-width:18em}
-  .sky-scene i,.sky-scene b{display:none}
-  .journal-intro::before{left:40%;height:48px;width:48px}
-}
+
 @media(max-width:859px){
-  .journal-intro::before{left:auto;top:9px;right:11%;height:43px;width:43px}
-  .sky-scene{background:radial-gradient(ellipse 65% 69% at 100% 100%,#78bda8 99%,transparent 100%),radial-gradient(ellipse 70% 58% at 44% 109%,#b2dac3 99%,transparent 100%)}
-  .sky-scene i{left:66%;top:15%}.sky-scene b{left:71%;top:25%}
   .journal-intro{min-height:auto}
   .journal-intro .recent-days span,.trend-day{font-size:13px}
-  [data-demo] .demo-line{margin-bottom:8px;margin-top:-6px;font-size:13px}
 
 }
 @media(max-width:395px){
   #journal-prompt svg{display:none}
   #journal-prompt button{padding:0 5px}
   #demo-reset{padding:0 8px;font-size:13px}
-  .sky-scene b{display:none}
   .trend-day{font-size:12px}
 }
 .brand .name,#demo-reset{white-space:nowrap}
@@ -956,8 +943,9 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area
 .stat-card .period button[aria-pressed=true]{color:var(--ink);background:var(--card);font-weight:650;
   box-shadow:0 1px 3px #10243320,0 0 0 1px #10243308}
 .night .stat-card .period button[aria-pressed=true]{background:var(--accent-2);color:var(--paper)}
-.btn.primary{font-size:1rem;min-height:48px;border-radius:14px}
+.btn.primary{font-size:1rem;border-radius:14px}
 :is(.btn,.chip,.week-btn,.text-action){min-height:44px!important}
+.btn.primary{min-height:48px!important}
 #sleep-reminders .switch-line .btn{min-height:44px}
 #other-drafts{height:44px}
 #journal-report .trend-label,.range-caption,.intro-label,.tiny,.history-count{font-size:.875rem}
@@ -965,6 +953,8 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area
 .card :is(.txt-line,.wcomment),#trend-note p{font-size:1rem}
 [data-reading=large] :is(.btn,.tab,.text-action,.small,.chip,.jump-links button,.card .txt-line,#trend-note p){font-size:1.0625rem}
 [data-reading=large] .trend-label{flex-wrap:wrap}
+[data-reading=large] :is(.trend-pager button,.trend-table button,#trend-note .note-head){font-size:1rem}
+[data-reading=large] .trend-table button{grid-template-columns:1.5fr 1fr .85fr}
 [data-reading=large] .section-heading{flex-wrap:wrap}
 [data-reading=large] .mood-compose .jump-links{flex-wrap:wrap}
 @media(min-width:860px){

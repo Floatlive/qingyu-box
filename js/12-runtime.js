@@ -186,6 +186,7 @@ function initCover() {
 
 function init() {
   initDemo();
+  if (!DEMO) initContentPacks();
   initDisplay();
   initCover();
   document.getElementById("brand-icon").innerHTML = lifeIcon("cloudy");

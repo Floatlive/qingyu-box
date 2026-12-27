@@ -1,0 +1,34 @@
+Fluent Emoji · https://github.com/microsoft/fluentui-emoji/tree/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc
+
+sunny.svg — assets/Sun/Color/sun_color.svg
+cloudy.svg — assets/Sun behind small cloud/Color/sun_behind_small_cloud_color.svg
+overcast.svg — assets/Cloud/Color/cloud_color.svg
+rain.svg — assets/Cloud with rain/Color/cloud_with_rain_color.svg
+storm.svg — assets/Cloud with lightning/Color/cloud_with_lightning_color.svg
+muggy.svg — assets/Tornado/Color/tornado_color.svg
+quest.svg — assets/Compass/Color/compass_color.svg
+cooler.svg — assets/Hot beverage/Color/hot_beverage_color.svg
+trivia.svg — assets/Light bulb/Color/light_bulb_color.svg
+alarm.svg — assets/Crescent moon/Color/crescent_moon_color.svg
+
+    MIT License
+
+    Copyright (c) Microsoft Corporation.
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in all
+    copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    SOFTWARE

@@ -1,12 +1,28 @@
 # 晴雨匣 · Qingyu Box
 
-[在线体验晴雨匣](https://qingyu-box-demo-26.clearcanopy128.chatgpt.site) · 无需下载，刷新后恢复虚构示例。请勿在体验版中保存重要日记。
+[旧版在线体验 · v2.6.1](https://qingyu-box-demo-26.clearcanopy128.chatgpt.site) · 无需下载，刷新后恢复虚构示例。请勿在体验版中保存重要日记。
 
-**Current application version: v2.6.1**
+**Current application version: v2.7.0**
 
-A lightweight web app for recording feelings, organizing everyday life, and
+A local-first AI journal for recording feelings, organizing everyday life, and
 winding down before bed. It runs in desktop and mobile browsers, with a Simplified Chinese interface,
 adjustable display settings and local storage for personal records.
+
+## v2.7.0 · 本地 AI 应用
+
+Windows 用户用 `python tools/desktop.py` 在本地打包，解压 ZIP 后双击「启动晴雨匣.cmd」。启动器使用 Edge 或 Chrome 的独立应用窗口，无需托管。找不到这两个浏览器时，用系统默认浏览器打开本地文件。
+
+- **心情回信**　在日记里写一句话，选「听我说说」「换个角度」或「给我一步」。只在点「发送给 AI」后发送当前正文、手选心情与回信要求。AI 返回的行动从内置清单中选择，点「加入冒险任务池」才会保存。回信仅供当次阅读。
+- **模型接入**　支持提供 Chat Completions 的兼容服务，地址填至 `/v1`。也可填入本机 Ollama 地址和已安装的模型名。需自行运行模型或配置服务，并允许应用请求。没有模型时提供明确标注的离线写作提示。
+- **内容更新**　内置 14 个轮换写作问题、34 个冒险。「备份 → 选择内容包 → 确认添加内容」只接收小于等于 64 KB 的 JSON，不会覆盖个人日记。文件结构示例见 [首期内容包](tools/content-20261228.json)。新内容包需使用新日期编号，包含 1 至 30 个问题和 1 至 30 个冒险。问题最多 48 字，冒险最多 80 字，预计 1 至 15 分钟。
+
+### 心情日记与回顾
+
+首页按昼夜切换湖景。可以点天气图标选心情，或直接写一句话。手机上向下滚动查看回顾，电脑上日记和回顾并排显示。
+
+回顾中的「上一篇」「下一篇」只翻阅所选时段内有记录的日期。七日图可点选日期，或在柱形上用左右方向键切换。没有填写强度的日记也可以翻阅，未保存的草稿会留在原来的日期。
+
+界面使用 [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji) 的 10 个彩色图标，来源与授权见 [LICENSE.txt](assets/fluent/LICENSE.txt)。图标和许可文本均已包含在离线构建中。
 
 ## v2.6.1 · 写日记与回顾
 
@@ -69,16 +85,15 @@ Search all journal entries by text, date, tag or cause. Combine a review date ra
 | Everyday discoveries · 冷知识 | Save the daily fact, search or randomly explore trivia by category, create custom entries, attach photos, and save image-and-text favorites. |
 | Bedtime routines · 入睡 | Capture and complete bedtime tasks, save something to look forward to tomorrow, set sleep/wake times and weekday reminders, and follow a breathing exercise. |
 
-- **Optional AI:** classify a written mood or identify a photo and generate trivia
-  through a user-configured OpenAI-compatible service. AI requires a network
-  connection and provider credentials. Cancel a request or wait up to 30 seconds.
+- **Optional AI:** generate a journal reply, classify a written mood or identify a photo and generate trivia
+  through a user-configured OpenAI-compatible service. Local loopback providers can run without a key. Remote providers require credentials. Cancel a request or wait up to 30 seconds.
   The local mood matcher and cool-down rewrites work offline.
 - **Backups:** export and import JSON files with saved images. Preview new entries and conflicts before merging. Import merges
   records into existing data and keeps current reminder settings by default.
 - **Offline use:** core features work when opened directly from local files,
   without an account, installation, build step, or external CDN.
 - **Responsive interface:** all five views use two columns on wide screens and one column below 860px. The display dialog includes three accent palettes, larger body text and a system color mode.
-  This repository provides a web app, not a native mobile app.
+  The desktop package uses a local browser application window.
 
 ## Getting Started
 
@@ -136,6 +151,8 @@ unencrypted and may include personal journal entries, messages and photos.
 ```text
 index.html                  Application shell
 css/style.css               Responsive theme
+css/landscape.css           Day and night scene, layout and mood controls
+assets/fluent/              Local weather and tool icons with license
 js/01-core.js               Mood definitions and helpers
 js/02-content.js            Built-in activities and trivia
 js/03-model.js              Data normalization and merging
@@ -150,6 +167,8 @@ js/08-render-cooler.js       Cool-down space
 js/09-render-trivia.js       Everyday discoveries
 js/10-render-alarm.js        Bedtime routines
 js/11-provider.js           Provider settings, timeout and cancellation
+js/11-letter.js             Journal replies, offline prompts and action confirmation
+js/11-content-packs.js      Daily prompt rotation and content-only imports
 js/11-ai.js                 Interaction handlers and response validation
 js/12-runtime.js            Navigation, timers, and notifications
 ```
@@ -173,7 +192,7 @@ order. No framework or external runtime assets.
 
 ## Validation
 
-Run the 63 automated checks with Node.js. These cover journal interactions,
+Run the 75 automated checks with Node.js. These cover journal interactions,
 calendar navigation, restored adventures, duration filters, optional mood details and favorites, storage conflicts, backup merges, timer
 behavior and mocked provider responses.
 
@@ -183,6 +202,11 @@ node --test tests/*.test.cjs
 
 The optional browser test requires Python, Playwright and Chromium.
 Run `python tests/journal.py` from the repository root.
+
+The v2.7.0 demo was checked in Chromium on desktop and in mobile and
+tablet widths. Checks included the night-mode pause panel, large text,
+sample entry submission, review paging, and draft preservation. Browser
+frames do not verify native iOS behavior or screen reader support.
 
 The v2.6.1 demo was checked in Chromium on desktop and in frames at
 320, 390 and 768 CSS pixels. At 390 pixels, the sample entry was saved

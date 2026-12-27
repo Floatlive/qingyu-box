@@ -75,6 +75,9 @@ function discardDraft() {
 
 function resetEditor() {
   const u = ui.weather;
+  clearLetter();
+  u.letterOpen = false;
+  u.promptIndex = 0;
   u.hydrated = false;
   u.moreTags = false;
   u.detailsOpen = false;
@@ -86,7 +89,7 @@ function resetEditor() {
 
 function setReviewDate(key) {
   const date = parseKey(key);
-  Object.assign(ui.weather, { selected: key, calY: date.getFullYear(), calM: date.getMonth() });
+  Object.assign(ui.weather, { selected: key, trendDate: key, calY: date.getFullYear(), calM: date.getMonth() });
 }
 
 function editJournalDay(key, focus = true) {

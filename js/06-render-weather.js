@@ -24,7 +24,8 @@ const ui = {
     calY: now0.getFullYear(), calM: now0.getMonth(), selected: todayKey(now0),
     confirmId: null, removed: null, discardConfirm: false, hydrated: false,
     cause: "", intensity: null, detailsOpen: false,
-    promptIndex: 0, query: "", filter: "", causeFilter: "", favoritesOnly: false, limit: 21, range: null, period: "last7", moreTags: false,
+    letterOpen:false, letterMode:"listen", letterBusy:false, letter:null, letterNotice:"",
+    trendDate: null, promptIndex: 0, query: "", filter: "", causeFilter: "", favoritesOnly: false, limit: 21, range: null, period: "last7", moreTags: false,
     aiBusy: false, aiMsg: null, aiOpen: false },
   quest: { maxMinutes: 0, limit: 10, openForm: false, text: "", difficulty: "easy", minutes: "15", error: null, confirmId: null },
   cooler: { text: "", edit: "", result: null, until: null, copied: false, confirmId: null },
@@ -89,11 +90,9 @@ function journalIntro() {
   const recent = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
   const byDate = new Map(state.moods.map(m => [m.date, m]));
   return `<header class="page-intro journal-intro">
-    <div class="sky-scene" aria-hidden="true"><i></i><b></b></div>
     <div class="intro-copy">
       <p class="intro-label">${editDate.slice(0, 4)}年${formatCnDate(editDate)}</p>
       <h1 tabindex="-1">${now ? "今天心情怎么样？" : "那天过得怎么样？"}</h1>
-      <p class="intro-description">${now ? "选个心情，或写下一件小事。" : "正在回顾过去的日子，今天的记录会保留。"}</p>
     </div>
     <div class="recent-days" role="group" aria-label="选择最近七天的日记">
       ${recent.map(key => {
@@ -128,7 +127,7 @@ function updateDraftControls() {
   const saved = state.moods.some(m => m.date === date);
   status.textContent = pending ? (hasDraft ? "仅暂存在此页面，关闭前请另存" : "本机草稿清理失败")
     : hasDraft ? "草稿已存本机" : saved ? "已有记录" : "草稿仅存本机";
-  if (DEMO) status.textContent = hasDraft ? "临时草稿" : saved ? "体验记录" : "刷新后清除";
+  if (DEMO) status.textContent = hasDraft ? "草稿 · 刷新后清除" : saved ? "体验记录 · 刷新后清除" : "体验版 · 刷新后重置";
   status.classList?.toggle?.("warning", pending);
   const discard = document.getElementById("discard-draft");
   discard.hidden = !hasDraft;
@@ -218,7 +217,7 @@ function renderWeather() {
   }
   const commonTags = MOOD_TAGS.slice(0, 6);
   const selectedExtra = MOOD_TAGS.find((item) => item.id === u.tag && !commonTags.includes(item));
-  const tagButton = (item) => `<button type="button" data-mood="${item.id}" class="chip ${u.tag === item.id ? "on" : ""}" aria-pressed="${u.tag === item.id}" onclick="toggleMoodTag('${item.id}')">${commonTags.includes(item) ? weatherGlyph(item.w, "life-icon") : ""}<span>${item.label}</span></button>`;
+  const tagButton = (item) => `<button type="button" data-mood="${item.id}" class="chip ${u.tag === item.id ? "on" : ""}" aria-pressed="${u.tag === item.id}" onclick="toggleMoodTag('${item.id}')">${commonTags.includes(item) ? `<span aria-hidden="true" class="mood-art art-${item.w}"></span>` : ""}<span>${item.label}</span></button>`;
   const tagGroups = [
     { label: "轻松 · 有劲", weather: "sunny" },
     { label: "平淡 · 想歇歇", weather: "cloudy" },
@@ -242,7 +241,7 @@ function renderWeather() {
     <div class="journal-main">
     <section class="card mood-compose" id="journal-editor">
     <div class="section-heading">
-      <label class="compose-label" for="mood-text">${lifeIcon("note")}${isToday ? "写日记" : "回忆这一天"}</label>
+      <h2 class="compose-label">${isToday ? "此刻的心情" : "那天的心情"}</h2>
       <div class="jump-links">
         <button type="button" onclick="jumpToJournal('calendar')">日历</button>
         <button type="button" onclick="jumpToJournal('journal-report')">回顾</button>
@@ -253,16 +252,6 @@ function renderWeather() {
       <span>正在${existing ? "编辑" : "补记"} ${t.slice(0,4)}年${formatCnDate(t)}</span>
       <button id="return-today" class="text-action" onclick="editJournalDay(todayKey(), false)">回今天</button>
     </div>`}
-    <div class="writing-area">
-      <textarea id="mood-text" maxlength="200" placeholder="写下此刻的感受…" oninput="weatherTyping(this.value)">${esc(u.text)}</textarea>
-      <div id="journal-prompt" ${u.text ? "hidden" : ""}>${promptHtml()}</div>
-      <div class="writing-footer">
-        <span id="draft-status" class="tiny muted" role="status"></span>
-        <button id="discard-draft" class="text-action" hidden onclick="discardDraft()"></button>
-        <button id="cancel-discard" class="text-action" hidden onclick="ui.weather.discardConfirm=false;updateDraftControls()">取消</button>
-        <span id="mood-length" class="tiny muted">${u.text.length} / 200</span>
-      </div>
-    </div>
     <div id="mood-tags" role="group" aria-label="情绪状态" style="margin-top:10px;">
       <div class="mood-common">${commonTags.map(tagButton).join("")}</div>
       ${!u.moreTags && selectedExtra ? `<div class="mood-selected"><span class="tiny muted">已选</span>${tagButton(selectedExtra)}</div>` : ""}
@@ -286,18 +275,32 @@ function renderWeather() {
         ${Array.from({ length: 10 }, (_, i) => `<option value="${i + 1}" ${i + 1 === u.intensity ? "selected" : ""}>${i + 1} / 10</option>`).join("")}
       </select></label>
     </div>
-    <button id="mood-submit" class="btn primary block" ${!trimmed && !u.tag ? "disabled" : ""} onclick="submitMood()">
+    <div class="writing-area">
+      <textarea id="mood-text" aria-label="写日记" maxlength="200" placeholder="${isToday ? "写下今天值得记住的一刻…" : "还记得那天发生了什么吗？"}" oninput="weatherTyping(this.value)">${esc(u.text)}</textarea>
+      <div id="journal-prompt" ${u.text ? "hidden" : ""}>${promptHtml()}</div>
+      <div class="writing-footer">
+        <span id="draft-status" class="tiny muted" role="status"></span>
+        <button id="discard-draft" class="text-action" hidden onclick="discardDraft()"></button>
+        <button id="cancel-discard" class="text-action" hidden onclick="ui.weather.discardConfirm=false;updateDraftControls()">取消</button>
+        <span id="mood-length" class="tiny muted">${u.text.length} / 200</span>
+      </div>
+    </div>
+    <div class="compose-actions">
+      <button id="mood-submit" class="btn primary block" ${!trimmed && !u.tag ? "disabled" : ""} onclick="submitMood()">
       ${isToday ? (existing ? "更新记录" : "记下今天") : "保存 " + t + " 的记录"}
-    </button>
-    <div id="weather-live" aria-live="polite">${weatherLiveHtml()}</div>
-    ${isToday && existing ? nextActivity(existing.weather) : ""}
+      </button>
+      <button id="letter-open" class="btn" type="button" aria-expanded="${u.letterOpen}" onclick="showLetter()">${lifeIcon("spark")}心情回信</button>
+    </div>
+    ${u.letterOpen ? letterPanel() : ""}
     <div class="mood-tools">
       <select id="other-drafts" hidden aria-label="打开其他日期的草稿" onchange="if(this.value)editJournalDay(this.value)"></select>
-      <button id="weather-ai" class="btn ghost" onclick="ui.weather.aiBusy ? cancelAi('weather', true) : runWeatherAi()">
-        ${u.aiBusy ? "取消识别" : moodSuggestionLabel()}
+      <button id="weather-ai" class="btn ghost" ${u.letterBusy?"disabled":""} onclick="ui.weather.aiBusy ? cancelAi('weather', true) : runWeatherAi()">
+        ${u.aiBusy && !u.letterBusy ? "取消识别" : moodSuggestionLabel()}
       </button>
-      <button class="btn ghost personal-only" style="flex:0 0 auto;" aria-expanded="${u.aiOpen}" onclick="toggleWeatherAiPanel()">AI 设置</button>
+      <button class="btn ghost personal-only" aria-expanded="${u.aiOpen}" onclick="toggleWeatherAiPanel()">AI 设置</button>
     </div>
+    <div id="weather-live" aria-live="polite">${weatherLiveHtml()}</div>
+    ${isToday && existing ? nextActivity(existing.weather) : ""}
     ${u.aiMsg ? `<p id="weather-message" role="status" class="small" style="margin-top:10px;color:var(--ink-soft);">${esc(u.aiMsg)}</p>` : ""}
     ${u.aiOpen ? aiSettingsPanel("weather") : ""}
   </section>`;
@@ -494,25 +497,35 @@ const WRITING_PROMPTS = [
   ["今天因为什么笑了？", "路口的狗狗认出了我，隔着半条街就开始摇尾巴。", "sunny", "生活", 8],
   ["哪件事还挂在心上？", "明早要第一次独立开会，我有点担心会忘词。", "muggy", "工作", 6],
   ["今天有没有一句话，没来得及说？", "说好一起吃饭，却又临时取消了。等了那么久，我真的很生气。", "storm", "人际", 7],
-  ["什么时候觉得最自在？", "关了手机，坐在阳台听雨，什么也不用赶。", "cloudy", "生活", 4]
+  ["什么时候觉得最自在？", "关了手机，坐在阳台听雨，什么也不用赶。", "cloudy", "生活", 4],
+  ["今天哪一刻想把时间按停？", "树影落在车窗上，一排排往后跑。我差点忘了看手机。", "cloudy", "生活", 4],
+  ["最近有什么事，你终于说了算？", "今晚推掉了不想去的聚会，给自己留了一个晚上。", "sunny", "人际", 6],
+  ["今天做了哪件没人看到的小事？", "出门前把楼道里的纸箱挪到一旁，门终于能开到底了。", "cloudy", "生活", 3],
+  ["今天最想听见谁的声音？", "路过旧书店，突然很想再听听以前同桌的笑声。", "rain", "人际", 5],
+  ["哪件事没有想象中难？", "第一次自己换灯泡，拧好开灯，房间一下就亮了。", "sunny", "生活", 7],
+  ["今天哪句话让你松了口气？", "同事说开会可以带提纲，我终于不用背稿子了。", "sunny", "工作", 6],
+  ["你想把什么留到明天？", "还有两页资料没读完，眼睛已经睁不开了，明早再看。", "overcast", "学习", 5],
+  ["今天有哪件事你想重来一次？", "讨论时急着表达，没听完朋友的最后一句。", "muggy", "人际", 4],
+  ["哪种味道勾起了回忆？", "邻居在煮玉米，一瞬间想起小时候外婆家的厨房。", "cloudy", "家庭", 5],
+  ["今天和昨天有什么小小的不同？", "往常会坐电梯，今天走了楼梯，发现二楼还有扇圆窗。", "sunny", "生活", 4],
 ];
 
 function promptHtml() {
-  const prompt = WRITING_PROMPTS[ui.weather.promptIndex];
+  const prompt = writingPrompt(ui.weather.editDate,ui.weather.promptIndex);
   const question = ui.weather.editDate === todayKey() ? prompt[0] : prompt[0].replace("今天", "那天");
-  return `<span aria-live="polite">${lifeIcon("spark")}${question}</span>
+  return `<span aria-live="polite">${lifeIcon("spark")}${esc(question)}</span>
     <button type="button" class="text-action" id="next-prompt" onclick="nextPrompt()">换一句</button>
     ${DEMO ? '<button type="button" class="text-action" onclick="tryExample()" id="try-example">填入示例</button>' : ""}`;
 }
 function nextPrompt() {
-  ui.weather.promptIndex = (ui.weather.promptIndex + 1) % WRITING_PROMPTS.length;
+  ui.weather.promptIndex++;
   document.getElementById("journal-prompt").innerHTML = promptHtml();
   document.getElementById("next-prompt").focus({preventScroll:true});
 }
 function tryExample() {
   const u = ui.weather;
   if (!DEMO || u.text) return;
-  const [, text, tag, cause, intensity] = WRITING_PROMPTS[u.promptIndex];
+  const [, text, tag, cause, intensity] = writingPrompt(u.editDate,u.promptIndex);
   u.tag = u.tag || tag;
   u.cause = u.cause || cause;
   u.intensity = u.intensity || intensity;
