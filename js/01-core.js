@@ -16,6 +16,17 @@ const WEATHERS = [
   { id: "fog", label: "雾" },
 ];
 
+const MOOD_CAUSES = ["工作", "学习", "人际", "家庭", "感情", "身体", "睡眠", "生活", "其他"];
+
+// 旧记录和空选项没有强度，避免把缺失值当成较弱的心情。
+function moodDetails(entry) {
+  const intensity = entry?.intensity;
+  return {
+    cause: MOOD_CAUSES.includes(entry?.cause) ? entry.cause : "",
+    intensity: Number.isInteger(intensity) && intensity >= 1 && intensity <= 10 ? intensity : null,
+  };
+}
+
 const MOOD_TAGS = [
   { id: "sunny", label: "轻松", w: "sunny" },
   { id: "cloudy", label: "平淡", w: "cloudy" },

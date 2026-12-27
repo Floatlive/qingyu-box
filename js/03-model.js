@@ -57,7 +57,7 @@ function normalizeData(raw) {
         const id = moodIds.has(m.id) ? uid() : m.id;
         moodIds.add(id);
         const tag = m.tag == null || MOOD_TAGS.some(t => t.id === m.tag) ? m.tag : m.weather;
-        return { ...m, id, tag };
+        return { ...m, id, tag, ...moodDetails(m), favorite: m.favorite === true };
       })
       .sort((a, b) => b.date.localeCompare(a.date))
     : [];
@@ -376,31 +376,47 @@ function sleepForecast(now) {
   };
 }
 
-function dueReminders(alarm, fired, now) {
-  now = now || new Date();
-  const date = todayKey(now);
-  const dow = now.getDay();
-  const hm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-  const minutesNow = now.getHours() * 60 + now.getMinutes();
-  const live = [];
-  const missed = [];
+// 用当地日历计算前一次时刻，避免把跨日或夏令时切换日固定为 24 小时。
+function previousOccurrence(hm, now) {
+  const [h, m] = hm.split(":").map(Number);
+  const day = new Date(now);
+  day.setHours(h, m, 0, 0);
+  if (day > now) {
+    day.setDate(day.getDate() - 1);
+    day.setHours(h, m, 0, 0);
+  }
+  return day;
+}
+
+function fireKey(r, date = new Date()) {
+  return `${todayKey(date)}|${r.id}|${r.time}`;
+}
+
+function dueReminders(alarm, fired, now = new Date()) {
+  const live = [], missed = [];
   for (const r of alarm.reminders) {
     if (!r.enabled) continue;
-    if (!r.weekdays.includes(dow)) continue;
-    const key = `${date}|${r.id}|${r.time}`;
-    if (fired.includes(key)) continue;
-    if (r.time === hm) {
-      live.push(r);
-      continue;
-    }
-    const parts = r.time.split(":").map(Number);
-    const diff = minutesNow - (parts[0] * 60 + parts[1]);
-    if (diff > 0 && diff <= 20) missed.push(r);
+    const scheduled = previousOccurrence(r.time, now);
+    const delay = Math.floor((now - scheduled) / 60000);
+    if (delay > 20 || !r.weekdays.includes(scheduled.getDay())) continue;
+    if (fired.includes(fireKey(r, scheduled))) continue;
+    (delay === 0 ? live : missed).push(r);
   }
   return { live, missed };
 }
 
-function fireKey(r, now) {
-  now = now || new Date();
-  return `${todayKey(now)}|${r.id}|${r.time}`;
+// 包括下周同一天。当天已触发过的提醒不可再次作为下一条显示。
+function nextReminder(alarm, fired, now = new Date()) {
+  let next = null;
+  for (const r of alarm.reminders) {
+    if (!r.enabled || !r.weekdays.length) continue;
+    const [h, m] = r.time.split(":").map(Number);
+    for (let offset = 0; offset <= 7; offset++) {
+      const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, h, m);
+      if (at < now || !r.weekdays.includes(at.getDay()) || fired.includes(fireKey(r, at))) continue;
+      if (!next || at < next.at) next = { at, reminder: r, offset };
+      break;
+    }
+  }
+  return next;
 }

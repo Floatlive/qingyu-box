@@ -44,8 +44,8 @@ function statusLabel(s) {
   return "待完成";
 }
 
-// 今日若已有未跳过的任务则直接返回；七天内已完成的不进池，池空才允许重复。
-function drawQuest(data, now, rand) {
+// 每天抽取一次。仅在所选时长内的任务都已完成过时允许重复。
+function drawQuest(data, now, rand, maxMinutes = 0) {
   now = now || new Date();
   rand = rand || Math.random;
   const t = todayKey(now);
@@ -64,7 +64,7 @@ function drawQuest(data, now, rand) {
   for (const q of data.questLogs) {
     if (q.date === t) blocked.add(q.questId);
   }
-  const all = BUILTIN_QUESTS.concat(data.customQuests);
+  const all = BUILTIN_QUESTS.concat(data.customQuests).filter(q => !maxMinutes || q.minutes <= maxMinutes);
   const pool = all.filter((q) => !blocked.has(q.id));
   const source = pool.length > 0 ? pool : all;
   if (source.length === 0) return { data, note: "还没有任务。先添加一条自己的。" };

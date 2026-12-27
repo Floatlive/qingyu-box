@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#ffffff" />
 <title>晴雨匣</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%2334b2d0%22%2F%3E%3Ccircle%20cx%3D%2244%22%20cy%3D%2222%22%20r%3D%227%22%20fill%3D%22%23ffe08a%22%2F%3E%3Cg%20fill%3D%22%23ffffff%22%3E%3Ccircle%20cx%3D%2224%22%20cy%3D%2237%22%20r%3D%229%22%2F%3E%3Ccircle%20cx%3D%2235%22%20cy%3D%2232%22%20r%3D%2211%22%2F%3E%3Ccircle%20cx%3D%2246%22%20cy%3D%2237%22%20r%3D%228%22%2F%3E%3Crect%20x%3D%2222%22%20y%3D%2237%22%20width%3D%2227%22%20height%3D%2210%22%20rx%3D%224%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E" />
-<link rel="stylesheet" href="css/style.css?v=2.3.0" />
+<link rel="stylesheet" href="css/style.css?v=2.5.1" />
 </head>
 <body>
 <div id="app">
@@ -22,7 +22,9 @@
   <button class="tab" data-tab="alarm" type="button"><span class="glyph" id="nav-glyph-alarm"></span><span>入睡</span></button>
 </nav>
     <div class="top-actions">
+      <button class="icon-btn" type="button" id="cover-btn" aria-label="暂时遮住页面" aria-haspopup="dialog" aria-keyshortcuts="Alt+Shift+H" title="暂时遮住页面（Alt+Shift+H）"></button>
       <button class="icon-btn" type="button" id="theme-btn" aria-label="夜间模式" aria-pressed="false"></button>
+      <button class="icon-btn" type="button" id="display-btn" aria-label="显示设置" title="显示设置" aria-haspopup="dialog"></button>
       <button class="icon-btn" id="data-btn" type="button" aria-haspopup="dialog"><span id="data-icon" aria-hidden="true"></span>备份</button>
     </div>
   </header>
@@ -36,10 +38,42 @@
   </main>
 </div>
 
+<dialog class="modal" id="display-modal" aria-labelledby="display-title">
+  <form method="dialog" id="display-form">
+    <h2 id="display-title">显示设置</h2>
+    <fieldset>
+      <legend>明暗模式</legend>
+      <div class="display-options">
+        <label><input type="radio" name="mode" value="day"><span>日间</span></label>
+        <label><input type="radio" name="mode" value="night"><span>夜间</span></label>
+        <label><input type="radio" name="mode" value="auto"><span>跟随系统</span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>主题色</legend>
+      <div class="display-options">
+        <label><input type="radio" name="palette" value="leaf"><span><i></i>松绿</span></label>
+        <label><input type="radio" name="palette" value="lake"><span><i></i>湖蓝</span></label>
+        <label><input type="radio" name="palette" value="iris"><span><i></i>鸢尾紫</span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>正文字号</legend>
+      <div class="display-options">
+        <label><input type="radio" name="reading" value="normal"><span>标准</span></label>
+        <label><input type="radio" name="reading" value="large"><span>大字</span></label>
+      </div>
+    </fieldset>
+    <p class="small muted">更改即时生效，仅保存在当前浏览器。</p>
+    <button class="btn primary block" id="display-close">完成</button>
+  </form>
+</dialog>
+
 <!-- 数据导入导出 -->
 <dialog class="modal" id="data-modal" aria-labelledby="backup-title">
     <h3 id="backup-title">数据备份</h3>
-    <p class="tiny muted">晴雨匣 v2.3.0</p>
+    <p class="tiny muted">晴雨匣 v2.5.1</p>
+    <p class="small backup-info" id="backup-info"></p>
     <p class="small">记录保存在当前浏览器。更换设备或文件位置前，请先导出备份。</p>
     <p class="small muted">备份含正式记录和图片，不含本机草稿、AI 设置和密钥。导入时会合并记录，同一天的心情以本机为准。</p>
     <div class="row">
@@ -48,10 +82,22 @@
     </div>
     <input type="file" id="import-file" accept="application/json,.json" hidden />
     <p class="small" role="status" id="backup-status"></p>
+    <div id="schedule-preview" hidden>
+      <p class="small" id="schedule-summary"></p>
+      <label><input type="checkbox" id="restore-schedule" aria-describedby="schedule-summary" />
+        <span>用备份中的作息和提醒替换本机设置</span>
+      </label>
+    </div>
     <button class="btn primary block" type="button" id="import-confirm" hidden>确认合并</button>
     <button class="btn ghost block" id="modal-close" type="button">关闭</button>
 </dialog>
 <div role="status" id="toast"></div>
+<dialog id="cover-modal" aria-labelledby="cover-title" aria-describedby="cover-hint">
+  <div id="cover-symbol" aria-hidden="true"></div>
+  <h2 id="cover-title">晴雨匣</h2>
+  <p id="cover-hint" class="small muted">内容已暂时遮住，任何人都能点按继续。</p>
+  <button class="btn primary" id="cover-close" type="button" autofocus>继续使用</button>
+</dialog>
 
 
 <!-- 脚本按依赖顺序加载：core → content → model → storage → state → render* → ai → runtime -->
@@ -62,6 +108,7 @@
 <script src="js/05-state.js"></script>
 <script src="js/05-journal.js"></script>
 <script src="js/06-icons.js"></script>
+<script src="js/06-review.js"></script>
 <script src="js/06-render-weather.js"></script>
 <script src="js/07-render-quest.js"></script>
 <script src="js/08-render-cooler.js"></script>

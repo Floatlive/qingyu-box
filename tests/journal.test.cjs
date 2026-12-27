@@ -361,3 +361,294 @@ test('breathing follows elapsed time, rejects double starts and ends after eight
   assert.equal(run('timers'),0);
   assert.equal(run('ui.alarm.breathing'),false);
 });
+
+test('restoring an older adventure keeps it actionable across reloads without using today’s draw',()=>{
+  const store=new Map();
+  let run=app(store);
+  run(`activeTab='quest';state.questLogs=[
+    {id:'old',questId:'q1',text:'旧日散步',date:addDays(todayKey(),-1),status:'done'}
+  ];commit();questStatus('old','pending')`);
+  const view='document.getElementById("view-quest").innerHTML';
+  assert.match(run(view),/旧日散步/);
+  assert.match(run(view),/questStatus\('old','done'\)/);
+  run=app(store);
+  run(`activeTab='quest';renderAll()`);
+  assert.match(run(view),/questStatus\('old','skipped'\)/);
+  assert.match(run(view),/draw-quest/);
+  run(`doDraw();questStatus('old','done');doDraw()`);
+  assert.equal(run('state.questLogs.length'),2);
+  assert.equal(run('questStreak(state.questLogs).total'),1);
+  assert.equal(run('state.questLogs[1].date'),run('addDays(todayKey(),-1)'));
+  run(`questStatus('old','pending');questStatus('old','skipped')`);
+  assert.equal(run('questStreak(state.questLogs).total'),0);
+  assert.match(run(view),/已跳过/);
+});
+
+test('adventure history loads older records beyond 30 in date order',()=>{
+  const run=app();
+  run(`state.questLogs=Array.from({length:35},(_,i)=>({
+    id:'task'+i,questId:'q2',text:'记录_'+i+'_',date:addDays(todayKey(),-i-1),status:'pending'
+  })).reverse();renderQuest()`);
+  const view='document.getElementById("view-quest").innerHTML';
+  assert.match(run(view),/记录_0_/);
+  assert.doesNotMatch(run(view),/记录_10_/);
+  assert.match(run(view),/剩余 25 条/);
+  run('ui.quest.limit=40;renderQuest()');
+  assert.match(run(view),/记录_34_/);
+  assert.doesNotMatch(run(view),/查看更多/);
+});
+
+test('short adventures respect the selected duration for custom tasks and repeats',()=>{
+  const run=app();
+  run(`state.customQuests=[{id:'custom',text:'短',minutes:4,difficulty:'easy'},
+    {id:'later',text:'长',minutes:16,difficulty:'easy'}];
+    const last=()=>0.99999;const draw=()=>drawQuest(state,new Date(),last,5)`);
+  assert.equal(run('draw().data.questLogs[0].questId'),'custom');
+  run(`state.questLogs=BUILTIN_QUESTS.concat(state.customQuests).map(q=>({
+    questId:q.id,date:addDays(todayKey(),-2),status:'done'}))`);
+  assert.equal(run('draw().data.questLogs[0].repeated'),true);
+  assert.equal(run('draw().data.questLogs[0].minutes'),4);
+});
+
+test('optional details follow a dated draft, saved favorite, edit and backup',async()=>{
+  const store=new Map();
+  let run=app(store);
+  run(`weatherTyping("下班了");document.getElementById("mood-cause").value="工作";
+    document.getElementById("mood-intensity").value="8";updateMoodDetails()`);
+  run=app(store);
+  assert.equal(run('ui.weather.cause'),'工作');
+  assert.equal(run('ui.weather.intensity'),8);
+  run('submitMood();toggleFavorite(state.moods[0].id);editJournalDay(addDays(todayKey(),-1))');
+  assert.equal(run('ui.weather.intensity'),null);
+  run('editJournalDay(todayKey());weatherTyping("散步");submitMood()');
+  assert.equal(run('state.moods[0].favorite'),true);
+  const backup=await run('getImages=async()=>({});exportBundle()');
+  run=app();
+  await run(`importBundle(${JSON.stringify(backup)})`);
+  assert.equal(run('state.moods[0].cause'),'工作');
+  assert.equal(run('state.moods[0].intensity'),8);
+  assert.equal(run('state.moods[0].favorite'),true);
+  assert.equal(run('state.moods[0].text'),'散步');
+});
+
+test('cause-only edits survive deletion and do not overwrite the restored record',()=>{
+  const run=app();
+  run(`weatherTyping("夜晚");submitMood();document.getElementById("mood-cause").value="睡眠";
+    updateMoodDetails();removeMood(state.moods[0].id);undoMoodDelete()`);
+  assert.equal(run("ui.weather.cause"),"睡眠");
+  assert.equal(run("state.moods[0].cause"),"");
+  run('discardDraft();discardDraft()');
+  assert.equal(run("ui.weather.cause"),"");
+});
+
+test('favorite and cause filters combine with search and reject invalid metadata',()=>{
+  const run=app();
+  run(`const mood={id:"first",date:todayKey(),text:"散步",weather:"sunny",comment:""};
+    state=normalizeData({moods:[{...mood,cause:"学习",favorite:true,intensity:10},
+      {...mood,id:"other",date:addDays(todayKey(),-1),cause:"<bad>",favorite:"true",intensity:11}]});
+    ui.weather.favoritesOnly=true;document.getElementById("history-query").value="散步";
+    document.getElementById("cause-filter").value="学习";filterHistory()`);
+  const results='document.getElementById("history-results").innerHTML';
+  assert.match(run(results),/强度 10\/10/);
+  assert.doesNotMatch(run(results),/fav-other/);
+  assert.equal(run("state.moods[1].intensity"),null);
+  assert.equal(run("state.moods[1].favorite"),false);
+  assert.equal(run("state.moods[1].cause"),"");
+  run('toggleFavorite("first")');
+  assert.equal(run(results),'');
+});
+
+test('legacy data remains editable and a failed favorite write rolls back',()=>{
+  const run=app();
+  run(`state=normalizeData({moods:[{id:"first",date:todayKey(),text:"旧版",weather:"sunny",comment:""}]});
+    resetEditor();commit();weatherTyping("旧版修改");submitMood();
+    localStorage.setItem=()=>{throw Error("full")};toggleFavorite('first')`);
+  assert.equal(run('state.moods[0].favorite'),false);
+  assert.equal(run('state.moods[0].text'),'旧版修改');
+  assert.equal(run('state.moods[0].intensity'),null);
+  assert.match(run('document.getElementById("toast").textContent'),/写入失败/);
+});
+
+test('daily fact is stable, saved once and independent from a selected photo',()=>{
+  const run=app();
+  run(`activeTab='trivia';ui.trivia.imageId='selected';saveDailyTrivia();saveDailyTrivia()`);
+  assert.equal(run('state.trivia.length'),1);
+  assert.equal(run('state.trivia[0].fact'),run('pick(TRIVIA,todayKey()).fact'));
+  assert.equal(run('state.trivia[0].imageId'),null);
+  assert.equal(run('ui.trivia.imageId'),'selected');
+  run('state.trivia[0].imageId="selected";let erased=false;deleteImage=async()=>{erased=true};clearTriviaPhoto()');
+  assert.equal(run("erased"),false);
+  assert.equal(run('ui.trivia.imageId'),null);
+});
+
+test('rolling review uses local calendar dates through year changes and leap day',()=>{
+  const run=app();
+  assert.equal(run(`[...reviewDates('last7',0,0,new Date(2027,0,2))][0]`),'2026-12-27');
+  assert.equal(run(`reviewDates('last30',0,0,new Date(2024,2,2)).has('2024-02-29')`),true);
+  assert.equal(run(`reviewDates('last30',0,0,new Date(2024,2,2)).size`),30);
+  assert.equal(run(`reviewDates('month',2024,1).size`),29);
+  assert.equal(run(`[...reviewDates('week',0,0,new Date(2027,0,3))][0]`),'2026-12-28');
+});
+
+test('intensity averages miss no measured days and exclude missing values and duplicates',()=>{
+  const run=app();
+  run(`const dates=reviewDates("last7",0,0);
+    const stats=summarizeJournal([
+      {date:todayKey(),weather:'sunny',cause:'工作',intensity:7},
+      {date:todayKey(),weather:'sunny',cause:'工作',intensity:9},
+      {date:addDays(todayKey(),-1),weather:'sunny',cause:'工作'},
+      {date:addDays(todayKey(),-2),weather:'cloudy',cause:'学习',intensity:2},
+      {date:addDays(todayKey(),-7),weather:'rain',intensity:10}
+    ],dates)`);
+  assert.equal(run('stats.average'),'4.5');
+  assert.equal(run('stats.measured'),2);
+  assert.equal(run('stats.total'),3);
+  assert.equal(run('stats.causes[0].join("-")'),'工作-2');
+  assert.equal(run('stats.rows[0].count'),2);
+  assert.equal(run('summarizeJournal([],dates).average'),null);
+});
+
+test('journal drilldown combines dates with cause, weather, favorites and reset',()=>{
+  const run=app();
+  run(`state.moods=Array.from({length:31},(_, i)=>({id:'item'+i,date:addDays(todayKey(),-i),weather:'sunny',
+    cause:i===1?'学习':'工作',favorite:i%2===0,text:'行程',comment:''}));
+    jumpToJournal=()=>{};document.getElementById('history-query').focus=()=>{};
+    openReviewHistory(addDays(todayKey(),-6),todayKey(),'工作')`);
+  const count='document.getElementById("history-results").innerHTML.split("<article").length - 1';
+  assert.equal(run(count),6);
+  run('ui.weather.favoritesOnly=true;filterHistory()');
+  assert.equal(run(count),4);
+  run('document.getElementById("history-filter").value="rain";filterHistory()');
+  assert.equal(run(count),0);
+  run('resetHistory()');
+  assert.equal(run(count),21);
+  assert.equal(run('ui.weather.range'),null);
+});
+
+test('a missed alert crossing midnight uses the scheduled weekday, date and 20 minute window',()=>{
+  const run=app();
+  run(`const now=new Date(2026,11,28,0,10);
+    const alarm={reminders:[{id:'sun',time:'23:50',weekdays:[0],enabled:true,label:'睡觉'},
+      {id:'mon',time:'23:55',weekdays:[1],enabled:true,label:'明晚'}]};
+    const late=dueReminders(alarm,[],now)`);
+  assert.equal(run('late.missed.length'),1);
+  assert.equal(run("late.missed[0].id"),"sun");
+  assert.equal(run('dueReminders(alarm,[],new Date(2026,11,28,0,11)).missed.length'),0);
+  run("state.alarm=alarm;reminderTick(now);reminderTick(now)");
+  assert.equal(run("state.fired.join(',')"),"2026-12-27|sun|23:50");
+  assert.equal(run("dueReminders(alarm,state.fired,now).missed.length"),0);
+});
+
+test('the next enabled reminder accounts for weekdays, an empty selection and today’s fired times',()=>{
+  const run=app();
+  run(`const now=new Date(2026,11,27,18,0), alarm={reminders:[
+    {time:'18:10',enabled:false,id:'x',weekdays:[0]},
+    {time:'18:11',enabled:true,id:'y',weekdays:[]},
+    {time:'22:15',enabled:true,id:'z',weekdays:[0]},
+    {time:'07:00',enabled:true,id:'m',weekdays:[1]}
+  ]}`);
+  assert.equal(run('nextReminder(alarm,[],now).reminder.id'),'z');
+  assert.equal(run('nextReminder(alarm,["2026-12-27|z|22:15"],now).offset'),1);
+  assert.equal(run('nextReminder({reminders:[alarm.reminders[2]]},[],new Date(2026,11,27,23,0)).offset'),7);
+  assert.equal(run('dueReminders(alarm,[],new Date(2026,11,27,22,15,45)).live.length'),1);
+});
+
+test('sleep card updates at bedtime and wake time without replacing the settings panel',()=>{
+  const run=app();
+  run(`activeTab='alarm';renderAlarm();const marker=document.getElementById('view-alarm').innerHTML;
+    updateAlarmBig(new Date(2026,11,27,23,30,10))`);
+  assert.match(run("document.getElementById('sleep-clock').innerHTML"),/已过目标入睡/);
+  assert.equal(run("document.getElementById('alarm-big').textContent"),'0分10秒');
+  run('updateAlarmBig(new Date(2026,11,28,7,0,0))');
+  assert.match(run("document.getElementById('sleep-clock').innerHTML"),/距离目标入睡/);
+  assert.equal(run("document.getElementById('view-alarm').innerHTML===marker"),true);
+});
+
+test('weekday presets, manual edits and two-step reminder deletion persist only on confirmation',()=>{
+  const run=app();
+  run(`activeTab='alarm';applyReminderPattern(null,'weekend');toggleWeekday(null,6);
+    ui.alarm.newLabel='周日';submitNewReminder();const id=state.alarm.reminders[2].id`);
+  assert.equal(run('state.alarm.reminders[2].weekdays.join()'),'0');
+  run('applyReminderPattern(id,"weekdays");requestReminderDelete(id);cancelReminderDelete(id)');
+  assert.equal(run('readStorage().alarm.reminders[2].weekdays.join()'),'1,2,3,4,5');
+  run('requestReminderDelete(id);requestReminderDelete(id)');
+  assert.equal(run('readStorage().alarm.reminders.length'),2);
+  run('ui.alarm.newWeekdays=[];submitNewReminder()');
+  assert.equal(run('state.alarm.reminders.length'),2);
+});
+
+test('restoring the schedule is optional and preview never changes current settings',async()=>{
+  const run=app();
+  run(`const incoming=emptyData();incoming.alarm.bedTime="22:15";incoming.alarm.reminders=[];
+    incoming.fired=["2026-12-27|rem-screen|23:20"];const raw=JSON.stringify(incoming)`);
+  assert.equal(run("readBackup(raw).canRestore"),true);
+  assert.equal(run("state.alarm.bedTime"),"23:30");
+  await run('importBundle(raw)');
+  assert.equal(run('state.alarm.reminders.length'),2);
+  assert.equal(run('state.fired.length'),0);
+  await run('importBundle(raw,true)');
+  assert.equal(run('readStorage().alarm.bedTime'),'22:15');
+  assert.equal(run('state.alarm.reminders.length'),0);
+});
+
+test('incomplete, invalid or unwritable schedules cannot overwrite local reminders',async()=>{
+  const run=app();
+  run('const incoming=emptyData();incoming.alarm.bedTime="09:00";incoming.alarm.reminders[0].weekdays=[9]');
+  assert.equal(run('readBackup(JSON.stringify(incoming)).canRestore'),false);
+  assert.equal(run('readBackup(JSON.stringify({moods:[]})).canRestore'),false);
+  assert.match(await run('importBundle(JSON.stringify(incoming),true)'),/无法恢复/);
+  run('incoming.alarm.reminders[0].weekdays=[3];localStorage.setItem=()=>{throw Error("full")}');
+  assert.match(await run('importBundle(JSON.stringify(incoming),true)'),/写入失败/);
+  assert.equal(run('state.alarm.bedTime'),'23:30');
+});
+
+test('legacy entries without intensity remain accessible in daily review without a fake score',()=>{
+  const run=app();
+  run(`state.moods=[{id:"legacy",date:todayKey(),weather:"sunny",text:"旧记录",comment:""}]`);
+  assert.match(run("reportHtml()"),/逐日查看/);
+  assert.match(run("reportHtml()"),/未填/);
+  assert.doesNotMatch(run("reportHtml()"),/平均强度|trend-bars/);
+  assert.match(run("rangeLabel('2020-01-01','2020-01-31')"),/2020/);
+});
+
+test('partial keyboard input waits for blur and updates the clock without replacing the form',()=>{
+  const run=app();
+  run(`activeTab="alarm";renderAlarm();
+    const form=document.getElementById("view-alarm");
+    const bed={isConnected:true,dataset:{clock:"bedTime"},value:"",blur(){saveTimeField(this,true)}};
+    timeFieldKey(bed,{key:"0"});saveTimeField(bed);
+    bed.value="21:30";saveTimeField(bed)`);
+  assert.equal(run('state.alarm.bedTime'),'23:30');
+  run('form.innerHTML="still editing";bed.value="21:36";timeFieldKey(bed,{key:"Enter",preventDefault(){}})');
+  assert.equal(run('readStorage().alarm.bedTime'),'21:36');
+  assert.equal(run('document.getElementById("schedule-times").textContent'),'21:36 睡觉 · 07:00 起床');
+  assert.equal(run('form.innerHTML'),'still editing');
+  run('saveTimeField({isConnected:true,dataset:{clock:"wakeTime"},value:"06:25"})');
+  assert.equal(run('readStorage().alarm.wakeTime'),'06:25');
+});
+
+test('incomplete reminder edits restore the last saved time and failed writes roll back',()=>{
+  const run=app();
+  run(`const field={isConnected:true,dataset:{reminder:state.alarm.reminders[0].id},value:""};
+    timeFieldKey(field,{key:"Backspace"});saveTimeField(field);saveTimeField(field,true)`);
+  assert.equal(run('field.value'),'22:40');
+  run('field.value="08:23";saveTimeField(field,true)');
+  assert.equal(run('readStorage().alarm.reminders[0].time'),'08:23');
+  run('localStorage.setItem=()=>{throw Error("full")};field.value="07:00";saveTimeField(field,true)');
+  assert.equal(run('field.value'),'08:23');
+  assert.equal(run('state.alarm.reminders[0].time'),'08:23');
+  assert.match(run('document.getElementById("toast").textContent'),/写入失败/);
+});
+
+test('a failed audio device does not suppress the alert or its notification',()=>{
+  const run=app();
+  run(`const messages=[];globalThis.Notification=class {
+    static permission="granted";
+    constructor(title,options){messages.push(options.body)}
+  };
+  audioCtx={createOscillator(){throw Error("audio unavailable")}};
+  const now=new Date(2026,11,27,22,40,3);reminderTick(now);reminderTick(now)`);
+  assert.equal(run('messages.join()'),'开始收尾 · 22:40');
+  assert.match(run('ui.alarm.notice'),/开始收尾/);
+  assert.equal(run('readStorage().fired.length'),1);
+});

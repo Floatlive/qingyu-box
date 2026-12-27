@@ -9,12 +9,47 @@ with sync_playwright() as pw:
     page.goto(Path(sys.argv[1] if len(sys.argv)>1 else 'index.html').resolve().as_uri())
     page.set_default_timeout(2500)
     assert not errors,errors
-    for width in [320,390,768,1280]:
+    for width in [320,390,768,860,1280]:
         page.set_viewport_size({'width':width,'height':820})
         for tab in ['quest','cooler','trivia','alarm','weather']:
             page.click('.tab[data-tab='+tab+']')
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),(width,tab)
-    print('5 tabs x 4 widths OK')
+    print('5 tabs x 5 widths OK')
+    page.click('#display-btn')
+    page.check('input[value=iris]')
+    page.check('input[value=large]')
+    page.click('#display-close')
+    page.reload()
+    assert page.locator('html').get_attribute('data-palette') == 'iris'
+    assert page.locator('html').get_attribute('data-reading') == 'large'
+    page.click('.tab[data-tab=alarm]')
+    page.click('#sleep-reminders summary')
+    page.click('#pattern-draft-weekdays')
+    page.fill('#new-reminder','工作日收尾')
+    page.click('#sleep-reminders form button[type=submit]')
+    assert page.evaluate('state.alarm.reminders[2].weekdays.join()')=='1,2,3,4,5'
+    page.locator('[id^=remove-reminder-]').last.click()
+    assert page.evaluate('state.alarm.reminders.length')==3
+    page.locator('[id^=remove-reminder-]').last.click()
+    assert page.evaluate('state.alarm.reminders.length')==2
+    page.click('.tab[data-tab=quest]')
+    page.locator('.quest-time button').nth(1).click()
+    page.click('#draw-quest')
+    assert page.evaluate('state.questLogs[0].minutes<=5')
+    page.evaluate("""() => {
+        const past={...state.questLogs[0],date:addDays(todayKey(),-1),status:"done",id:"past"};
+        state.questLogs.push(past);
+        commit();
+    }""")
+    page.click('.log-actions button')
+    page.reload()
+    page.click('.tab[data-tab=quest]')
+    page.click('.log-actions .primary')
+    assert page.evaluate('state.questLogs.find(q=>q.id==="past").status==="done"')
+    page.click('.tab[data-tab=trivia]')
+    page.click('#save-daily')
+    assert page.locator('#save-daily').is_disabled()
+    page.click('.tab[data-tab=weather]')
     page.evaluate("""() => {
       state.moods=Array.from({length:28},(_,i)=>({id:'m'+i,date:'2024-02-'+String(28-i).padStart(2,'0'),weather:i?'sunny':'rain',text:i===27?'周末散步':'天气',tag:i?'sunny':'rain',comment:'test'}));
       commit()
@@ -32,9 +67,32 @@ with sync_playwright() as pw:
     page.fill('#history-query','')
     page.select_option('#history-filter','')
     page.fill('#mood-text','测试日记')
+    page.click('#details-toggle')
+    page.select_option('#mood-cause','工作')
+    page.select_option('#mood-intensity','7')
     page.click('#mood-submit')
     page.reload()
     assert page.input_value('#mood-text')=='测试日记'
+    assert page.evaluate('ui.weather.cause==="工作" && ui.weather.intensity===7')
+    page.click('#cover-btn')
+    assert page.locator('#cover-modal').is_visible()
+    assert not page.locator('#mood-text').is_visible()
+    page.click('#cover-close')
+    page.wait_for_selector('#mood-text')
+    assert page.input_value('#mood-text')=='测试日记'
+    page.click('#stat-last30')
+    assert page.locator('.trend-bars span').count()==30
+    page.locator('.cause-links button').first.click()
+    assert count()==1 and page.input_value('#cause-filter')=='工作'
+    page.click('#history-range')
+    assert not page.locator('#history-range').is_visible()
+    page.click('#reset-history')
+    page.locator('#history-results .favorite').first.click()
+    page.click('#favorites-only')
+    assert count()==1
+    page.select_option('#cause-filter','学习')
+    assert count()==0
+    page.click('#reset-history')
     def delete():
         for _ in range(2):page.locator('#history-results .delete-entry').first.click()
     delete()

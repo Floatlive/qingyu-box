@@ -7,25 +7,36 @@
    ============================================================ */
 let audioCtx = null;
 function unlockAudio() {
+  if (audioCtx?.state === "running") return;
   const Ctx = window.AudioContext || window.webkitAudioContext;
   if (!Ctx) return;
-  if (!audioCtx) audioCtx = new Ctx();
-  if (audioCtx.state === "suspended") audioCtx.resume();
+  try {
+    if (!audioCtx || audioCtx.state === "closed") audioCtx = new Ctx();
+    if (audioCtx.state !== "running") audioCtx.resume().catch(() => {});
+  } catch {
+    // 音频不可用时，允许在下一次用户操作时重试。
+    audioCtx = null;
+  }
 }
 function beep() {
   if (!audioCtx) return;
-  const ctx = audioCtx;
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.type = "sine";
-  osc.frequency.value = 494;
-  gain.gain.setValueAtTime(0.0001, ctx.currentTime);
-  gain.gain.exponentialRampToValueAtTime(0.05, ctx.currentTime + 0.02);
-  gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.28);
-  osc.connect(gain);
-  gain.connect(ctx.destination);
-  osc.start();
-  osc.stop(ctx.currentTime + 0.3);
+  try {
+    const ctx = audioCtx;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.value = 494;
+    gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.05, ctx.currentTime + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.28);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.3);
+  } catch {
+    // 声音输出失败不能中断页面提示和系统通知。
+    audioCtx = null;
+  }
 }
 function sysNotify(title, body) {
   if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
@@ -36,28 +47,33 @@ function sysNotify(title, body) {
    二十一、提醒调度（每 10 秒）
    ============================================================ */
 const seenFired = new Set();
-function reminderTick() {
-  const now = new Date();
+function reminderTick(now = new Date()) {
   const res = dueReminders(state.alarm, state.fired, now);
   const keys = [];
   const lines = [];
   const all = res.live.concat(res.missed);
   for (const r of all) {
-    const key = fireKey(r, now);
+    const key = fireKey(r, previousOccurrence(r.time, now));
     if (seenFired.has(key)) continue;
     seenFired.add(key);
     keys.push(key);
     const missedOne = res.missed.includes(r);
-    lines.push(missedOne ? `可能错过了「${r.label}」` : `到点了：${r.label}`);
+    lines.push(missedOne ? `可能错过了 ${r.time} 的「${r.label}」` : `${r.time} · ${r.label}`);
     if (!missedOne) {
       beep();
-      sysNotify("晴雨匣", `${r.label} · ${r.time}`);
+      sysNotify("晴雨匣", document.getElementById("cover-modal")?.open ? "有一条到点提醒" : `${r.label} · ${r.time}`);
     }
   }
   if (keys.length === 0) return;
   markFired(keys);
   ui.alarm.notice = lines.join("。");
-  if (activeTab === "alarm") renderAlarm();
+  if (activeTab === "alarm") {
+    const notice = document.getElementById("alarm-notice");
+    notice.textContent = ui.alarm.notice;
+    notice.hidden = false;
+    updateNextReminder(now);
+  }
+  toast(ui.alarm.notice);
 }
 
 /* ============================================================
@@ -76,6 +92,7 @@ function toast(msg) {
    二十三、初始化与事件绑定
    ============================================================ */
 function switchTab(tab) {
+  if (tab !== "alarm") ui.alarm.deleteReminderId = null;
   activeTab = tab;
   renderAll();
   window.scrollTo(0, 0);
@@ -91,16 +108,84 @@ function applyTheme(dark) {
   button.innerHTML = lifeIcon(dark ? "sunny" : "alarm");
 }
 
-function init() {
-  let dark = false;
-  try { dark = localStorage.getItem("qingyu-theme") === "night"; } catch {}
-  applyTheme(dark);
+// 显示偏好独立于日记备份，沿用原有的日夜模式键。
+function initDisplay() {
+  const trigger = document.getElementById("display-btn");
+  const modal = document.getElementById("display-modal");
+  const form = document.getElementById("display-form");
+  const fields = form.elements;
+  const keys = { mode: "qingyu-theme", palette: "qingyu-palette", reading: "qingyu-reading" };
+  const system = window.matchMedia("(prefers-color-scheme: dark)");
+  trigger.innerHTML = lifeIcon("display");
+  trigger.addEventListener("click", () => modal.showModal());
+  modal.addEventListener("close", () => trigger.focus());
+  for (const [name, key] of Object.entries(keys)) {
+    fields[name][0].checked = true;
+    try {
+      const stored = localStorage.getItem(key);
+      if (stored) fields[name].value = stored;
+    } catch {}
+  }
+  function update() {
+    const mode = fields.mode.value;
+    applyTheme(mode === "auto" ? system.matches : mode === "night");
+    document.documentElement.dataset.palette = fields.palette.value;
+    document.documentElement.dataset.reading = fields.reading.value;
+  }
+  function save(name) {
+    update();
+    try { localStorage.setItem(keys[name], fields[name].value); }
+    catch { toast("显示偏好仅在本页生效"); }
+  }
+  form.addEventListener("change", event => save(event.target.name));
+  if (system.addEventListener) system.addEventListener("change", update);
+  else system.addListener?.(update);
   document.getElementById("theme-btn").addEventListener("click", () => {
-    dark = !dark;
-    applyTheme(dark);
-    try { localStorage.setItem("qingyu-theme", dark ? "night" : "day"); }
-    catch { toast("当前主题只在本页生效"); }
+    fields.mode.value = document.documentElement.classList.contains("night") ? "day" : "night";
+    save("mode");
   });
+  update();
+}
+
+function showBackupInfo() {
+  let last;
+  try { last = Number(localStorage.getItem("qingyu-export-time")); } catch {}
+  const date = new Date(last);
+  const time = last > 0 && Number.isFinite(date.getTime())
+    ? "上次发起导出 " + date.toLocaleString("zh-CN", { hour12: false })
+    : "本机暂无导出记录";
+  document.getElementById("backup-info").textContent =
+    `${state.moods.length} 天心情 · ${state.questLogs.length} 次冒险 · ${state.trivia.length} 条冷知识收藏
+${time}`;
+}
+
+// 临时遮挡只影响可见性，不改动日记、未提交的表单或后台计时器。
+function initCover() {
+  const cover = document.getElementById("cover-modal");
+  const trigger = document.getElementById("cover-btn");
+  trigger.innerHTML = lifeIcon("hidden");
+  document.getElementById("cover-symbol").innerHTML = lifeIcon("cloudy");
+  function show() {
+    if (cover.open) return;
+    cover.showModal();
+    document.documentElement.classList.add("covered");
+  }
+  trigger.addEventListener("click", show);
+  document.addEventListener("keydown", event => {
+    if (event.isComposing || event.repeat || event.code !== "KeyH" || !event.altKey ||
+        !event.shiftKey || event.ctrlKey || event.metaKey) return;
+    event.preventDefault();
+    show();
+  });
+  document.getElementById("cover-close").addEventListener("click", () => cover.close());
+  cover.addEventListener("close", () => {
+    if (!cover.open) document.documentElement.classList.remove("covered");
+  });
+}
+
+function init() {
+  initDisplay();
+  initCover();
   document.getElementById("brand-icon").innerHTML = lifeIcon("cloudy");
   document.getElementById("data-icon").innerHTML = lifeIcon("archive");
   // 底部导航
@@ -108,24 +193,34 @@ function init() {
     btn.addEventListener("click", () => switchTab(btn.dataset.tab));
   });
 
-  // 首次点击解锁音频
-  window.addEventListener("pointerdown", unlockAudio, { once: true });
+  // 触摸按下时浏览器可能尚未授予播放权限。点击完成或按键后再尝试。
+  window.addEventListener("click", unlockAudio, true);
+  window.addEventListener("keydown", unlockAudio, true);
 
   // 数据弹窗
   const modal = document.getElementById("data-modal");
   const trigger = document.getElementById("data-btn");
   const status = document.getElementById("backup-status");
   trigger.addEventListener("click", () => {
+    showBackupInfo();
     status.textContent = drafts.size ? `还有 ${drafts.size} 份草稿。如需备份，请先把它们保存为记录。` : "";
     modal.showModal();
   });
   const confirm = document.getElementById("import-confirm");
   const choose = document.getElementById("import-btn");
   const close = document.getElementById("modal-close");
+  const schedule = document.getElementById("schedule-preview");
+  const restore = document.getElementById("restore-schedule");
+  restore.addEventListener("change", () => {
+    confirm.textContent = restore.checked ? "确认合并并替换作息和提醒" : "确认合并";
+  });
   let candidate = null, busy = false, readId = 0;
   function clearPreview() {
     readId++;
     candidate = null;
+    schedule.hidden = true;
+    restore.checked = false;
+    confirm.textContent = "确认合并";
     confirm.hidden = true;
   }
   modal.addEventListener("close", () => { clearPreview(); trigger.focus(); });
@@ -149,6 +244,8 @@ function init() {
       a.href = url;
       a.download = `qingyu-${todayKey()}.json`;
       a.click();
+      try { localStorage.setItem("qingyu-export-time", String(Date.now())); } catch {}
+      showBackupInfo();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       if (id === readId) status.textContent = "已开始下载备份。";
     }).catch(() => {
@@ -173,23 +270,31 @@ function init() {
       status.textContent = preview.error || preview.summary;
       if (preview.error) return;
       candidate = text;
+      const incoming = preview.data.alarm;
+      if (preview.canRestore && JSON.stringify(incoming) !== JSON.stringify(state.alarm)) {
+        const describe = a => `${a.bedTime} 睡 · ${a.wakeTime} 起 · ${a.reminders.length} 条提醒`;
+        document.getElementById("schedule-summary").textContent =
+          `本机　${describe(state.alarm)}\n备份　${describe(incoming)}`;
+        schedule.hidden = false;
+      }
       confirm.hidden = false;
-      confirm.focus();
+      (schedule.hidden ? confirm : restore).focus();
     } catch {
       if (id === readId) status.textContent = "无法读取文件，请重新选择。";
     }
   });
   confirm.addEventListener("click", async () => {
     if (busy || !candidate) return;
-    const controls = [choose, confirm, close, document.getElementById("export-btn")];
+    const controls = [choose, confirm, close, restore, document.getElementById("export-btn")];
     busy = true;
     controls.forEach(button => button.disabled = true);
     status.textContent = "正在合并记录…";
     try {
-      const error = await importBundle(candidate);
+      const restoreSchedule = !schedule.hidden && restore.checked;
+      const error = await importBundle(candidate, restoreSchedule);
       if (error) { status.textContent = error; return; }
       modal.close();
-      toast("备份已合并");
+      toast(restoreSchedule ? "备份已合并，作息和提醒已恢复" : "备份已合并");
     } catch {
       status.textContent = "导入未完成，请检查文件和浏览器可用空间。";
     } finally {
@@ -211,7 +316,7 @@ function init() {
     if (document.visibilityState === "visible") { checkJournalDay(); reminderTick(); }
   });
   setInterval(coolerTick, 250);
-  setInterval(updateAlarmBig, 1000);
+  setInterval(() => updateAlarmBig(), 1000);
 
   // 导航图标（直接用完整内联 SVG 替换占位 span）
   document.getElementById("nav-glyph-weather").outerHTML = weatherGlyph("cloudy", "glyph");
@@ -221,6 +326,7 @@ function init() {
   document.getElementById("nav-glyph-alarm").outerHTML = navIcon("alarm", "glyph");
 
   renderAll();
+  reminderTick();
 }
 
 init();

@@ -24,27 +24,38 @@ function commit(refresh = true) {
   return !failure;
 }
 
-function saveMood(text, tag, date = ui.weather.editDate) {
+function saveMood(text, tag, date = ui.weather.editDate, details = ui.weather) {
   const trimmed = text.trim();
   if (!trimmed && !tag) return;
   if (!isJournalDate(date) || date > todayKey()) return false;
   const weather = mapMood(trimmed, tag);
   const comment = pickComment(weather, `${date}|${trimmed}|${tag || ""}`);
   const existing = state.moods.find((m) => m.date === date);
-  const entry = existing
-    ? Object.assign({}, existing, { text: trimmed, tag, weather, comment })
-    : { id: uid(), date, text: trimmed, tag, weather, comment, createdAt: Date.now() };
+  const entry = {
+    ...(existing || { id: uid(), date, createdAt: Date.now(), favorite: false }),
+    text: trimmed, tag, weather, comment, ...moodDetails(details),
+  };
   const moods = [entry]
     .concat(state.moods.filter((m) => m.date !== date))
     .sort((a, b) => b.date.localeCompare(a.date));
   return persistMoods(moods, true, date);
 }
 
+function toggleFavorite(id) {
+  if (!state.moods.some(m => m.id === id)) return;
+  state = { ...state, moods: state.moods.map(m => m.id === id ? { ...m, favorite: !m.favorite } : m) };
+  if (!commit(false)) return;
+  ui.weather.confirmId = null;
+  renderHistory();
+  const button = document.getElementById("fav-" + id) || document.getElementById("favorites-only");
+  button?.focus?.({ preventScroll: true });
+}
+
 function removeMood(id) {
   const entry = state.moods.find(m => m.id === id);
   const u = ui.weather;
   const reset = entry && entry.date === u.editDate &&
-    entry.text === u.text.trim() && (entry.tag || null) === (u.tag || null);
+    entry.text === u.text.trim() && (entry.tag || null) === (u.tag || null) && !drafts.has(entry.date);
   if (!entry) return false;
   return persistMoods(state.moods.filter(m => m.id !== id), reset, null, entry);
 }
@@ -79,7 +90,7 @@ function persistMoods(moods, reset, savedDate = null, removed = null) {
 }
 
 function doDraw() {
-  const result = drawQuest(state);
+  const result = drawQuest(state, new Date(), Math.random, ui.quest.maxMinutes);
   state = result.data;
   questNote = result.note;
   if (!commit()) { questNote = ""; renderQuest(); }
@@ -168,10 +179,10 @@ function setAlarmClock(patch) {
   state = Object.assign({}, state, {
     alarm: Object.assign({}, state.alarm, patch),
   });
-  return commit();
+  return commit(false);
 }
 
-function addReminder(time, label) {
+function addReminder(time, label, weekdays = [0, 1, 2, 3, 4, 5, 6]) {
   if (state.alarm.reminders.length >= 8) return;
   state = Object.assign({}, state, {
     alarm: Object.assign({}, state.alarm, {
@@ -181,7 +192,7 @@ function addReminder(time, label) {
           time,
           label: label.trim() || "提醒",
           enabled: true,
-          weekdays: [0, 1, 2, 3, 4, 5, 6],
+          weekdays: [...weekdays],
         },
       ]),
     }),
@@ -189,13 +200,13 @@ function addReminder(time, label) {
   return commit();
 }
 
-function patchReminder(id, patch) {
+function patchReminder(id, patch, refresh = true) {
   state = Object.assign({}, state, {
     alarm: Object.assign({}, state.alarm, {
       reminders: state.alarm.reminders.map((r) => (r.id === id ? Object.assign({}, r, patch) : r)),
     }),
   });
-  return commit();
+  return commit(refresh);
 }
 
 function deleteReminder(id) {
@@ -226,6 +237,21 @@ function exportBundle() {
 }
 
 const backupLists = ["moods", "customQuests", "questLogs", "coolerLogs", "trivia", "customTrivia", "bedTasks"];
+
+// 只向用户提供完整、有效的作息设置。缺字段时不能将默认值当成备份内容。
+function hasRestorableSchedule(alarm) {
+  if (!alarm || !isHm(alarm.bedTime) || !isHm(alarm.wakeTime) || alarm.bedTime === alarm.wakeTime ||
+      !Array.isArray(alarm.reminders) || alarm.reminders.length > 12) return false;
+  const ids = new Set();
+  for (const r of alarm.reminders) {
+    if (!r || !isSafeId(r.id) || ids.has(r.id) || !isHm(r.time) ||
+        typeof r.label !== "string" || r.label.length > 20 || typeof r.enabled !== "boolean" ||
+        !Array.isArray(r.weekdays) || r.weekdays.some(n => !Number.isInteger(n) || n < 0 || n > 6) ||
+        new Set(r.weekdays).size !== r.weekdays.length) return false;
+    ids.add(r.id);
+  }
+  return true;
+}
 
 function readBackup(text) {
   let parsed;
@@ -261,16 +287,19 @@ function readBackup(text) {
   const missing = next.trivia.slice(state.trivia.length)
     .filter(t => t.imageId && !backupImage(images[t.imageId])).length;
   if (missing) summary.push(`${missing} 条收藏缺少可用图片，仅导入文字。`);
-  return { data, images, summary: summary.join("") };
+  const canRestore = hasRestorableSchedule(source.alarm);
+  if (source.alarm && !canRestore) summary.push("备份中的作息或提醒不完整，保留本机设置。");
+  return { data, images, canRestore, summary: summary.join("") };
 }
 
 function backupImage(url) {
   return typeof url === "string" && /^data:image\/(?:jpeg|png|webp|gif);base64,[a-z0-9+/]+={0,2}$/i.test(url);
 }
 
-function importBundle(text) {
-  const { data, images, error } = readBackup(text);
+function importBundle(text, restoreSchedule = false) {
+  const { data, images, canRestore, error } = readBackup(text);
   if (error) return Promise.resolve(error);
+  if (restoreSchedule && !canRestore) return Promise.resolve("无法恢复此备份的作息和提醒，未修改记录。");
   // Only restore images referenced by new favorites. Never overwrite local image keys.
   const existing = new Set(state.trivia.map(item => item.id));
   const restored = new Map();
@@ -299,6 +328,9 @@ function importBundle(text) {
       return "图片导入失败，未合并记录。请检查可用空间。";
     }
     const next = mergeData(state, data);
+    // 作息与记录一起提交。保留本机作息时，过去的备份不能抑制本机提醒。
+    if (restoreSchedule) next.alarm = data.alarm;
+    else next.fired = state.fired;
     try {
       writeStorage(next);
     } catch (error) {
@@ -309,6 +341,10 @@ function importBundle(text) {
     ui.weather.removed = null;
     if (!state.moods.some(m => m.date === date) && next.moods.some(m => m.date === date)) resetEditor();
     if (ui.alarm.hopeInput === state.bedHope.text) ui.alarm.hopeInput = next.bedHope.text;
+    if (restoreSchedule) {
+      ui.alarm.deleteReminderId = null;
+      ui.alarm.notice = null;
+    }
     state = committed = next;
     questNote = "备份已合并进来，原有内容没有被清掉。";
     renderAll();

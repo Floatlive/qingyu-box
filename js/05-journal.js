@@ -17,7 +17,10 @@ function readJournalDrafts() {
         const draft = JSON.parse(raw);
         if (typeof draft?.text !== "string" || draft.text.length > 200) continue;
         const tag = MOOD_TAGS.some(item => item.id === draft.tag) ? draft.tag : null;
-        if (draft.text.trim() || tag) drafts.set(date, { text: draft.text, tag });
+        const details = moodDetails(draft);
+        if (draft.text.trim() || tag || details.cause || details.intensity) {
+          drafts.set(date, { text: draft.text, tag, ...details });
+        }
       } catch { /* Ignore just this damaged draft. */ }
     }
   } catch { /* Storage may be disabled. Keep per-tab drafts available. */ }
@@ -47,9 +50,10 @@ function storeDraft(date, draft) {
 function captureDraft() {
   const u = ui.weather;
   const saved = state.moods.find(m => m.date === u.editDate);
-  const changed = u.text !== (saved?.text || "") || u.tag !== (saved?.tag || null);
-  if (changed && (u.text.trim() || u.tag)) {
-    storeDraft(u.editDate, { text: u.text, tag: u.tag });
+  const changed = u.text !== (saved?.text || "") || u.tag !== (saved?.tag || null)
+    || u.cause !== (saved?.cause || "") || u.intensity !== (saved?.intensity || null);
+  if (changed && (u.text.trim() || u.tag || u.cause || u.intensity)) {
+    storeDraft(u.editDate, { text: u.text, tag: u.tag, ...moodDetails(u) });
   } else if (drafts.has(u.editDate) || pendingDrafts.has(u.editDate)) {
     storeDraft(u.editDate, null);
   }
@@ -73,6 +77,7 @@ function resetEditor() {
   const u = ui.weather;
   u.hydrated = false;
   u.moreTags = false;
+  u.detailsOpen = false;
   u.aiMsg = null;
   cancelAi("weather");
   u.confirmId = null;
@@ -92,7 +97,7 @@ function editJournalDay(key, focus = true) {
     u.editDate = key;
   }
   setReviewDate(key);
-  u.period = key === todayKey() ? "week" : "month";
+  u.period = key === todayKey() ? "last7" : "month";
   renderWeather();
   if (focus) {
     document.getElementById("journal-editor")?.scrollIntoView?.({ block: "nearest" });
@@ -107,6 +112,7 @@ function reconcileJournalDay() {
   const today = todayKey();
   if (u.localDay === today) return false;
   const oldDay = u.localDay;
+  questNote = "";
   u.localDay = today;
   if (u.editDate === oldDay && !drafts.has(oldDay)) {
     resetEditor();
@@ -128,6 +134,8 @@ function checkJournalDay() {
       field.setSelectionRange(...cursor);
     }
     toast(ui.weather.editDate === todayKey() ? "新的一天，已切换到今天" : "已跨天，仍在编辑 " + ui.weather.editDate);
-  } else if (activeTab === "quest") renderQuest();
+  } else if (activeTab === "quest") {
+    renderQuest();
+  } else if (activeTab === "trivia") renderTrivia();
   return true;
 }

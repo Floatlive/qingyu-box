@@ -1,10 +1,33 @@
 # 晴雨匣 · Qingyu Box
 
-**Current application version: v2.3.0**
+**Current application version: v2.5.1**
 
 A lightweight web app for recording feelings, organizing everyday life, and
 winding down before bed. It runs in desktop and mobile browsers, with a Simplified Chinese interface,
-day and night themes and local storage for personal records.
+adjustable display settings and local storage for personal records.
+
+## v2.5.1 · 作息和提醒输入
+
+- 用键盘更改睡觉、起床或已有提醒的时间时，按回车或离开输入框即可保存。清空时间后离开会恢复上一次保存的值。使用系统时间选择器时，选好时间即可生效。
+- 在触屏上完成点击或使用键盘后，页面会尝试启用提示音。音频输出异常时，页面提示和已授权的通知仍可继续。提醒需要保持页面打开，后台运行可能延迟。
+
+## v2.5.0 · 心情回顾与提醒
+
+- 点心情页的「回顾」，可选近 7 天、近 30 天、本周或日历所在月份。强度按实际填写的天数计算。空白日期不计入，圆点表示当天有记录但没有填写强度。展开「逐日查看」可回到对应日记，点常见原因可筛出同一时间段内的相关记录。
+- 在入睡页设置每天、周一至周五、周末或自选星期。收起设置后仍能看到下一条提醒。倒计时在目标时间前后自动切换，恢复页面时可提示过去 20 分钟内遗漏的提醒，包括前一天午夜前的提醒。页面关闭时无法发出提醒。
+- 顶部划线眼睛按钮或 **Alt + Shift + H** 可临时遮住页面。遮挡期间新系统通知会省略提醒名称。任何人都能恢复显示，页面刷新也会解除遮挡。此功能不提供身份验证或文件加密。
+- 备份导入默认保留本机作息。如备份含完整且不同的作息，预览会同时列出两边的时间和提醒数量。勾选替换并确认后，备份中的整套作息和提醒会覆盖本机设置，包含备份中提醒数量为零的情况。
+
+## 界面与记录
+
+五个页面在电脑上分栏呈现，手机上优先显示当前操作。顶部的显示设置支持松绿、湖蓝、鸢尾紫三种主题色，可调大正文字号或让明暗模式跟随系统。
+
+- **心情**可选填原因和强度（1 至 10），也可以只写一句话或选一个标签。收藏后可按关键词、天气、原因和收藏状态组合筛选。
+- **冒险**可以按 5 分钟内、15 分钟内或不限时长抽取。往日任务恢复为待完成后仍保留在原日期，可在冒险记录中继续处理，不占今天的抽取机会。
+- **冷静**保留本机改写，并提供呼吸练习入口。**冷知识**增加每日一条，可单独收藏。**入睡**优先展示倒计时、作息和提醒。
+- **备份**会显示部分记录数量和上次发起导出的时间。请检查下载是否完成，妥善保管 JSON 文件。
+
+换版本前，先在旧版把要保留的草稿保存为正式记录，选择 **备份 → 导出 JSON**。在新版选择 **备份 → 导入 JSON**，核对预览后点 **确认合并**。同一天的心情以当前浏览器为准。如需恢复原有作息和提醒，在确认前勾选替换选项。草稿、显示偏好和 AI 配置只保留在本机。
 
 ## Using an existing journal
 
@@ -12,18 +35,18 @@ Before moving to another browser, device or HTML file, save unfinished drafts as
 and choose **备份 → 导出 JSON** in the old copy. Open the new copy and choose
 **备份 → 导入 JSON**. Check the preview before selecting **确认合并**.
 Entries already on the device take precedence for the same date. Existing reminder
-settings are retained. Keep the original backup until you have checked the result.
+settings are retained unless you explicitly select the option to replace them with the complete schedule from the backup. Keep the original backup until you have checked the result.
 
 ## Current Features
 
-Search all journal entries by text, date, or tag and narrow results by weather. Results load in batches of 21. Manual edits take precedence over pending AI suggestions.
+Search all journal entries by text, date, tag or cause. Combine a review date range with weather, cause and favorite filters. Results load in batches of 21. Manual edits take precedence over pending AI suggestions.
 
 | Page | Available features |
 | --- | --- |
-| Mood journal · 心情 | Write today’s entry or select an earlier date. Keep separate drafts by day, undo the latest deletion, choose from 21 mood tags, and review mood and adventure days together. Navigate the calendar with arrow keys. |
-| Daily adventures · 冒险 | Draw a daily activity, complete or skip it, restore it to pending, track completion history, seven-day activity and streaks, and add custom tasks. |
-| Cool-down space · 冷静 | Rewrite heated messages using local rules, review, edit and copy the result, take a suggested timed pause, and review recent rewrites. |
-| Everyday discoveries · 冷知识 | Search or randomly explore trivia by category, create custom entries, attach photos, and save image-and-text favorites. |
+| Mood journal · 心情 | Write today’s entry or select an earlier date. Keep separate drafts by day, undo the latest deletion, choose from 21 mood tags, optionally add a cause and intensity (1–10), and review mood and adventure days together. Navigate the calendar with arrow keys. |
+| Daily adventures · 冒险 | Choose a duration and draw a daily activity, complete or skip it, restore a past task to pending without losing access to it, track completion history, seven-day activity and streaks, and add custom tasks. |
+| Cool-down space · 冷静 | Rewrite heated messages using local rules, review, edit and copy the result, open breathing practice or take a suggested timed pause, and review recent rewrites. |
+| Everyday discoveries · 冷知识 | Save the daily fact, search or randomly explore trivia by category, create custom entries, attach photos, and save image-and-text favorites. |
 | Bedtime routines · 入睡 | Capture and complete bedtime tasks, save something to look forward to tomorrow, set sleep/wake times and weekday reminders, and follow a breathing exercise. |
 
 - **Optional AI:** classify a written mood or identify a photo and generate trivia
@@ -31,10 +54,10 @@ Search all journal entries by text, date, or tag and narrow results by weather. 
   connection and provider credentials. Cancel a request or wait up to 30 seconds.
   The local mood matcher and cool-down rewrites work offline.
 - **Backups:** export and import JSON files with saved images. Preview new entries and conflicts before merging. Import merges
-  records into existing data and keeps current reminder settings.
+  records into existing data and keeps current reminder settings by default.
 - **Offline use:** core features work when opened directly from local files,
   without an account, installation, build step, or external CDN.
-- **Responsive interface:** layouts support desktop and mobile browser widths.
+- **Responsive interface:** all five views use two columns on wide screens and one column below 860px. The display dialog includes three accent palettes, larger body text and a system color mode.
   This repository provides a web app, not a native mobile app.
 
 ## Getting Started
@@ -64,7 +87,9 @@ behavior can vary by browser.
 | --- | --- |
 | localStorage: `qingyu-v1` | Records, activities, trivia metadata, bedtime notes, and reminders |
 | localStorage: `qingyu-draft-v1:YYYY-MM-DD` | Unfinished journal entry for that date |
-| localStorage: `qingyu-theme` | Day or night preference |
+| localStorage: `qingyu-theme` | Day, night or system preference |
+| localStorage: `qingyu-palette`, `qingyu-reading` | Accent palette and reading size |
+| localStorage: `qingyu-export-time` | Last download request time, independent of whether the file was saved |
 | localStorage: `qingyu-ai-config` | AI endpoint, model and optional remembered key |
 | IndexedDB: `qingyu` / `images` | Saved images |
 
@@ -98,6 +123,7 @@ js/04-storage.js            Storage, images, and AI configuration
 js/05-state.js              State, backup preview and actions
 js/05-journal.js            Per-day drafts and midnight handling
 js/06-icons.js              Local SVG icons and page introductions
+js/06-review.js             Date ranges, intensity trends and links to filtered entries
 js/06-render-weather.js     Shared UI state and mood journal
 js/07-render-quest.js        Daily adventures
 js/08-render-cooler.js       Cool-down space
@@ -127,8 +153,8 @@ order. No framework or external runtime assets.
 
 ## Validation
 
-Run the 36 automated checks with Node.js. These cover journal interactions,
-calendar navigation, activity counts, storage conflicts, backup merges, timer
+Run the 57 automated checks with Node.js. These cover journal interactions,
+calendar navigation, restored adventures, duration filters, optional mood details and favorites, storage conflicts, backup merges, timer
 behavior and mocked provider responses.
 
 ```sh
@@ -138,8 +164,17 @@ node --test tests/*.test.cjs
 The optional browser test requires Python, Playwright and Chromium.
 Run `python tests/journal.py` from the repository root.
 
-The v2.3.0 offline build was smoke tested with Qt WebEngine at 320, 390,
+The v2.5.1 single-file build was exercised in Qt WebEngine at 320, 390,
+768, 860 and 1280 pixels across all five views. Tests included segmented
+keyboard edits, repeated import of a v2.5.0 export, opt-in schedule replacement,
+and a saved photo exported and restored into a clean browser profile.
+Real-time checks observed in-page alerts, the browser notification callback
+with permission granted or denied, privacy cover behavior, and browser audio
+activity. Physical devices, speaker output, OS notification delivery and live
+AI providers were outside these checks.
+
+The v2.5.0 offline build was smoke tested with Qt WebEngine at 320, 390,
 768, 860 and 1280 pixels. The checks covered navigation, horizontal overflow,
 keyboard focus, import preview and confirmation, calendar navigation, draft
-recovery, journal editing, undo and editing cool-down suggestions. Physical devices, real AI requests and OS notifications
+recovery, journal editing, undo, theme persistence, adventure history, daily trivia, reminder controls, hiding and restoring the view, rolling reviews, schedule restoration and editing cool-down suggestions. Physical devices, real AI requests and OS notifications
 were not tested.
