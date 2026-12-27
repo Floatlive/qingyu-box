@@ -1,16 +1,20 @@
 # 晴雨匣 · Qingyu Box
 
-**Current application version: v2.6.0**
+[在线体验晴雨匣](https://qingyu-box-demo-26.clearcanopy128.chatgpt.site) · 无需下载，刷新后恢复虚构示例。请勿在体验版中保存重要日记。
+
+**Current application version: v2.6.1**
 
 A lightweight web app for recording feelings, organizing everyday life, and
 winding down before bed. It runs in desktop and mobile browsers, with a Simplified Chinese interface,
 adjustable display settings and local storage for personal records.
 
-## v2.6.0 · 试写与七日回顾
+## v2.6.1 · 写日记与回顾
+
+体验版打开后即可试写。写作提示放在输入框下方，输入后自动收起，清空后重新显示。加大了顶部工具和日记快捷按钮的点按区域，调整了手机布局、深色模式和大字显示。
 
 在浏览器中打开 `index.html` 使用个人版。也可在地址末尾加上 `?demo=1` 进入体验版。
 
-- **试写**　点「换一句」切换写作提示。体验版里点「试填」，可同时填入示例文字、心情、原因和强度。修改后点「记下今天」。
+- **试写**　点「换一句」切换写作提示。体验版里点「填入示例」，可同时填入示例文字、心情、原因和强度。修改后点「记下今天」。
 - **回顾**　选「近 7 天」或「本周」，点击有记录的日期即可查看对应原文，也可以接着编辑。柱高表示心情的强烈程度。圆点表示那天没填强度，空白表示没有记录。
 - **冷静**　输入关于迟到、久等或没收到回复的问句，可以试用本地规则改写。发送前请核对表达是否符合原意。
 
@@ -169,7 +173,7 @@ order. No framework or external runtime assets.
 
 ## Validation
 
-Run the 62 automated checks with Node.js. These cover journal interactions,
+Run the 63 automated checks with Node.js. These cover journal interactions,
 calendar navigation, restored adventures, duration filters, optional mood details and favorites, storage conflicts, backup merges, timer
 behavior and mocked provider responses.
 
@@ -179,6 +183,11 @@ node --test tests/*.test.cjs
 
 The optional browser test requires Python, Playwright and Chromium.
 Run `python tests/journal.py` from the repository root.
+
+The v2.6.1 demo was checked in Chromium on desktop and in frames at
+320, 390 and 768 CSS pixels. At 390 pixels, the sample entry was saved
+and read back in the weekly chart with dark mode and larger text enabled.
+These checks did not include a physical iPhone or VoiceOver.
 
 The v2.6.0 demo was checked in Chromium on desktop and in narrow frames.
 The checks covered writing and saving a sample entry, inspecting a day in

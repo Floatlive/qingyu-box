@@ -92,8 +92,8 @@ function journalIntro() {
     <div class="sky-scene" aria-hidden="true"><i></i><b></b></div>
     <div class="intro-copy">
       <p class="intro-label">${editDate.slice(0, 4)}年${formatCnDate(editDate)}</p>
-      <h1 tabindex="-1">${now ? "今天的心情如何？" : "那天过得怎么样？"}</h1>
-      <p class="intro-description">${now ? "写下一句话，或选一个贴近此刻的心情。" : "正在回顾过去的日子，今天的记录会保留。"}</p>
+      <h1 tabindex="-1">${now ? "今天心情怎么样？" : "那天过得怎么样？"}</h1>
+      <p class="intro-description">${now ? "选个心情，或写下一件小事。" : "正在回顾过去的日子，今天的记录会保留。"}</p>
     </div>
     <div class="recent-days" role="group" aria-label="选择最近七天的日记">
       ${recent.map(key => {
@@ -121,15 +121,14 @@ function updateDraftControls() {
   const action = document.getElementById("edit-selected");
   if (action && date === u.selected) action.textContent = calendarEditLabel(date);
   const hint = document.getElementById("journal-prompt");
-  if (hint && !u.text) hint.hidden = false;
-  const example = document.getElementById("try-example");
-  if (example) example.hidden = !!u.text;
+  if (hint) hint.hidden = !!u.text;
+
   const pending = pendingDrafts.has(date);
   const status = document.getElementById("draft-status");
   const saved = state.moods.some(m => m.date === date);
   status.textContent = pending ? (hasDraft ? "仅暂存在此页面，关闭前请另存" : "本机草稿清理失败")
     : hasDraft ? "草稿已存本机" : saved ? "已有记录" : "草稿仅存本机";
-  if (DEMO) status.textContent = hasDraft ? "临时草稿" : saved ? "体验记录" : "仅本次体验可见";
+  if (DEMO) status.textContent = hasDraft ? "临时草稿" : saved ? "体验记录" : "刷新后清除";
   status.classList?.toggle?.("warning", pending);
   const discard = document.getElementById("discard-draft");
   discard.hidden = !hasDraft;
@@ -243,7 +242,7 @@ function renderWeather() {
     <div class="journal-main">
     <section class="card mood-compose" id="journal-editor">
     <div class="section-heading">
-      <label class="compose-label" for="mood-text">${lifeIcon("note")}${isToday ? "今天一句" : "回忆这一天"}</label>
+      <label class="compose-label" for="mood-text">${lifeIcon("note")}${isToday ? "写日记" : "回忆这一天"}</label>
       <div class="jump-links">
         <button type="button" onclick="jumpToJournal('calendar')">日历</button>
         <button type="button" onclick="jumpToJournal('journal-report')">回顾</button>
@@ -255,8 +254,8 @@ function renderWeather() {
       <button id="return-today" class="text-action" onclick="editJournalDay(todayKey(), false)">回今天</button>
     </div>`}
     <div class="writing-area">
+      <textarea id="mood-text" maxlength="200" placeholder="写下此刻的感受…" oninput="weatherTyping(this.value)">${esc(u.text)}</textarea>
       <div id="journal-prompt" ${u.text ? "hidden" : ""}>${promptHtml()}</div>
-      <textarea id="mood-text" maxlength="200" placeholder="想写什么都可以…" oninput="weatherTyping(this.value)">${esc(u.text)}</textarea>
       <div class="writing-footer">
         <span id="draft-status" class="tiny muted" role="status"></span>
         <button id="discard-draft" class="text-action" hidden onclick="discardDraft()"></button>
@@ -290,7 +289,7 @@ function renderWeather() {
     <button id="mood-submit" class="btn primary block" ${!trimmed && !u.tag ? "disabled" : ""} onclick="submitMood()">
       ${isToday ? (existing ? "更新记录" : "记下今天") : "保存 " + t + " 的记录"}
     </button>
-    <div id="weather-live">${weatherLiveHtml()}</div>
+    <div id="weather-live" aria-live="polite">${weatherLiveHtml()}</div>
     ${isToday && existing ? nextActivity(existing.weather) : ""}
     <div class="mood-tools">
       <select id="other-drafts" hidden aria-label="打开其他日期的草稿" onchange="if(this.value)editJournalDay(this.value)"></select>
@@ -503,7 +502,7 @@ function promptHtml() {
   const question = ui.weather.editDate === todayKey() ? prompt[0] : prompt[0].replace("今天", "那天");
   return `<span aria-live="polite">${lifeIcon("spark")}${question}</span>
     <button type="button" class="text-action" id="next-prompt" onclick="nextPrompt()">换一句</button>
-    ${DEMO && !ui.weather.text ? '<button type="button" class="text-action" onclick="tryExample()" id="try-example">试填</button>' : ""}`;
+    ${DEMO ? '<button type="button" class="text-action" onclick="tryExample()" id="try-example">填入示例</button>' : ""}`;
 }
 function nextPrompt() {
   ui.weather.promptIndex = (ui.weather.promptIndex + 1) % WRITING_PROMPTS.length;

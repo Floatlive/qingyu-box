@@ -681,7 +681,18 @@ test('sample dates cross year boundaries and leave today available for an entry'
   assert.equal(run("new Set(samples.moods.map(m=>m.date)).size"),13);
   assert.equal(run("normalizeData(samples).questLogs.length"),3);
   assert.equal(run("state.moods.length"),0);
-  assert.doesNotMatch(run("promptHtml()"),/试填/);
+  assert.doesNotMatch(run("promptHtml()"),/填入示例/);
+});
+
+test('the demo example is available again when the writer clears the text',()=>{
+  const run=app(new Map(),true);
+  assert.match(run("promptHtml()"),/id="try-example">填入示例/);
+  run("weatherTyping('正在写')");
+  assert.equal(run('document.getElementById("journal-prompt").hidden'),true);
+  run("weatherTyping('')");
+  assert.equal(run('document.getElementById("journal-prompt").hidden'),false);
+  run("tryExample()");
+  assert.ok(run("ui.weather.text.length")>0);
 });
 
 test('example suggestions respect typed text and existing mood choices',()=>{

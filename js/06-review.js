@@ -36,7 +36,7 @@ function intensityChart(days, stats) {
   if (!stats.measured) return '<p class="small muted">这些记录还没填强度。点开「逐日查看」可选择一天补填。</p>';
   if (days.length === 7) {
     return `<div class="trend-label"><span>平均强度 <strong>${stats.average}</strong> / 10</span>
-      <span class="muted">点柱形看日记</span></div>${weeklyTrend(days, stats)}`;
+      <span class="muted">点选日期查看原文</span></div>${weeklyTrend(days, stats)}`;
   }
   const bars = days.map(day => {
     const entry = stats.byDate.get(day);
