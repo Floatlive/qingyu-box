@@ -894,3 +894,44 @@ test('letter actions work on older engines and ignore inherited properties',()=>
   assert.equal(run("ui.weather.letterMode"),"step");
   assert.equal(run("readLetter({reply:'好',question:'试试？',action:'toString'},'step')"),null);
 });
+
+test('demo entry follows live typing and never replaces a draft',()=>{
+  const run=app(new Map(),true);
+  const shown=()=>run('!document.getElementById("demo-first-letter").hidden');
+  assert.ok(shown());
+  run("weatherTyping('我的草稿');tryDemoLetter()");
+  assert.equal(shown(),false);
+  assert.equal(run("ui.weather.text"),"我的草稿");
+  assert.equal(run("document.getElementById('letter-open').hidden"),false);
+  run("weatherTyping('')");
+  assert.ok(shown());
+});
+
+test('demo mode switch shows a step immediately and links to exactly one saved item',()=>{
+  const run=app(new Map(),true);
+  run("tryDemoLetter();selectLetterMode('reframe')");
+  assert.ok(run("ui.weather.letter.reply"));
+  run("selectLetterMode('step')");
+  assert.ok(run("ui.weather.letter.action"));
+  assert.equal(run("state.customQuests.length"),0);
+  run("keepLetterStep();keepLetterStep()");
+  assert.equal(run("state.customQuests.length"),1);
+  assert.match(run("letterPanel()"),/letter-view-quest/);
+  run("globalThis.window={scrollTo(){}};document.querySelector=()=>null;viewLetterQuest()");
+  assert.equal(run("activeTab"),"quest");
+  assert.ok(run("document.getElementById('view-quest').innerHTML.includes('pool-'+state.customQuests[0].id)"));
+  run("removeCustomQuest(state.customQuests[0].id);switchTab('weather')");
+  assert.doesNotMatch(run("letterPanel()"),/letter-view-quest/);
+});
+
+test('offline prompts use narrow topic cues without overriding mood or sending data',()=>{
+  const run=app();
+  run(config+";"+letterMock+"weatherTyping('怕开会忘词');showLetter();selectLetterMode('step')");
+  assert.equal(run('sent.length'),0);
+  assert.equal(run('ui.weather.letter'),null);
+  for(const [text,mood,action] of [['忘词','muggy','opening'],['没听完','rain','listen'],['书没读完','overcast','bookmark'],['没有忘词','sunny','remember']]){
+    const letter=run("localLetter("+JSON.stringify(text)+","+JSON.stringify(mood)+",'step')");
+    assert.equal(letter.action,action);
+    assert.ok(run("LETTER_STEPS["+JSON.stringify(action)+"][1]<=3"));
+  }
+});

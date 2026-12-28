@@ -5,6 +5,9 @@ const LETTER_MODES = {
   step: { label: "给我一步", guide: "简短回应后从给定清单选一件相关的小事，不安排额外任务。问题可以帮助决定如何开始。" }
 };
 const LETTER_STEPS = {
+  opening: ["写下开场的第一句话，再列两个关键词", 3],
+  listen: ["写下想请对方接着说的那个问题", 2],
+  bookmark: ["给没看完的地方做个记号，写下下次从哪儿开始", 1],
   remember: ["记下今天最想留住的一个细节", 2],
   pause: ["放下手头的东西，安静坐一分钟", 1],
   focus: ["列出眼下能决定的一件事，写下第一步", 3],
@@ -21,8 +24,21 @@ const LETTER_CARDS = {
   muggy: ["脑海里反复出现的是哪件事？","有哪些事今天可以先不决定？","focus"],
   fog: ["现在可以确定的一件事是什么？","如果暂时不用选，你还想了解哪条信息？","compare"]
 };
+// Keep topic cues narrow and respect the selected mood. Unmatched entries use the mood card.
+function offlineCue(text, mood) {
+  if (mood === "muggy" && /忘词|怕.*说不好|担心.*讲不清/.test(text)) {
+    return ["想到要开口的那一刻，你最担心卡在哪儿？", "如果只需要让人记住一句话，你想说哪句？", "opening"];
+  }
+  if (["rain","muggy","fog"].includes(mood) && /没听完|打断了(朋友|同事|他|她|对方)/.test(text)) {
+    return ["如果能回到那一刻，你想再听听哪句话？", "下次见面，怎么把话题交还给对方？", "listen"];
+  }
+  if (mood === "overcast" && /没读完|没看完|看不下去/.test(text)) {
+    return ["读到哪里时，开始觉得累了？", "留到下次再读的话，什么能帮你接上思路？", "bookmark"];
+  }
+}
 function localLetter(text, tag, mode) {
-  const [listen, reframe, action] = LETTER_CARDS[mapMood(text,tag)] || LETTER_CARDS.cloudy;
+  const mood = mapMood(text, tag);
+  const [listen, reframe, action] = offlineCue(text, mood) || LETTER_CARDS[mood] || LETTER_CARDS.cloudy;
   return { source: "离线提示", reply: mode === "step" ? "可以试试下面这件小事。" : mode === "reframe" ? reframe : listen,
     action: mode === "step" ? action : null, question: "" };
 }
@@ -51,7 +67,7 @@ function showLetter() {
     if (u.letterBusy) cancelAi("weather");
     clearLetter();
   }
-  renderWeather();
+  renderLetterChoice();
   if (u.letterOpen) document.getElementById("letter-panel")?.scrollIntoView?.({block:"nearest"});
   else document.getElementById("letter-open")?.focus?.({preventScroll:true});
 }
@@ -61,8 +77,18 @@ function selectLetterMode(mode) {
   if (u.aiBusy || !Object.prototype.hasOwnProperty.call(LETTER_MODES,mode) || mode === u.letterMode) return;
   clearLetter();
   u.letterMode = mode;
-  renderWeather();
+  renderLetterChoice();
   document.getElementById("letter-"+mode)?.focus?.({preventScroll:true});
+  if (DEMO && u.letter) document.getElementById("letter-panel")?.scrollIntoView?.({block:"nearest"});
+}
+
+function renderLetterChoice() {
+  const u = ui.weather;
+  if (DEMO && u.letterOpen && !u.aiBusy && (u.text.trim() || u.tag)) {
+    u.letter = localLetter(u.text.trim(), u.tag, u.letterMode);
+    u.letterNotice = "";
+  }
+  renderWeather();
 }
 
 function letterPanel() {
@@ -82,16 +108,17 @@ function letterPanel() {
     <p class="tiny muted">${ready ? `点击发送后，仅将当前正文、所选心情和回信方式交给 ${esc(new URL(cfg.baseUrl).host)} 的 ${esc(cfg.model)} 模型。` :
       DEMO ? "体验版使用离线提示，不发送日记。" : "未连接模型时，按心情提供离线写作提示，不发送日记。"}</p>
     <div role="status">${letter ? `<div class="letter-body">
-      <strong>${letter.source}</strong>
-      <p>${esc(letter.reply)}</p>
+      ${DEMO ? "" : `<strong>${letter.source}</strong>`}
+      ${DEMO && step ? "" : `<p>${esc(letter.reply)}</p>`}
       ${letter.question ? `<p>${esc(letter.question)}</p>` : ""}
-      ${step ? `<p>${step[0]} · ${step[1]} 分钟</p>
-        <button class="btn" onclick="keepLetterStep()" ${added?"disabled":""}>${added?"已加入任务池":"加入冒险任务池"}</button>` :
+      ${step ? `<p>${step[0]} <span class="step-time">${step[1]} 分钟</span></p>
+        ${added ? '<button class="btn" id="letter-view-quest" onclick="viewLetterQuest()">已加入 · 查看任务</button>' :
+          '<button class="btn primary" onclick="keepLetterStep()">加入冒险任务池</button>'}` :
         '<button class="text-action" onclick="continueJournal()">接着写日记</button>'}
       </div>` : ""}
       ${u.letterNotice ? `<p class="small">${esc(u.letterNotice)}</p>` : ""}
     </div>
-    <div class="letter-actions">${u.letterBusy ?
+    <div class="letter-actions" ${DEMO && letter ? "hidden" : ""}>${u.letterBusy ?
       '<button class="btn" onclick="cancelAi(\'weather\',true)">停止等待</button>' :
       `${ready ? `<button class="btn primary" onclick="runLetter(true)" ${u.aiBusy?"disabled":""}>发送给 AI</button>` : ""}
        <button class="btn" onclick="runLetter(false)" ${u.aiBusy?"disabled":""}>离线提示</button>
@@ -110,8 +137,19 @@ function keepLetterStep() {
   const u = ui.weather;
   const item = LETTER_STEPS[u.letter?.action];
   if (!item || state.customQuests.some(q=>q.text===item[0])) return;
-  u.letterNotice = addCustomQuest(item[0],"easy",item[1]) || "在冒险页的「我的任务池」可以查看或删除。";
+  u.letterNotice = addCustomQuest(item[0],"easy",item[1]) || "";
   renderWeather();
+  document.getElementById("letter-view-quest")?.focus?.({preventScroll:true});
+}
+
+function viewLetterQuest() {
+  const step = LETTER_STEPS[ui.weather.letter?.action];
+  const quest = step && state.customQuests.find(q=>q.text===step[0]);
+  if (!quest) return;
+  switchTab("quest");
+  const row = document.getElementById("pool-"+quest.id);
+  row?.focus?.({preventScroll:true});
+  row?.scrollIntoView?.({block:"center"});
 }
 
 async function runLetter(useModel) {

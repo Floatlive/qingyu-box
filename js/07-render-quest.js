@@ -68,7 +68,7 @@ function renderQuest() {
   if (state.customQuests.length > 0) {
     h += `<div style="margin-top:14px;display:flex;flex-direction:column;gap:8px;">
       ${state.customQuests.map((q) => `
-        <div class="row" style="align-items:center;flex:none;background:var(--paper);border:1.5px solid var(--line-soft);border-radius:12px;padding:8px 10px;">
+        <div id="pool-${esc(q.id)}" tabindex="-1" class="row pool-item" style="align-items:center;flex:none;background:var(--paper);border:1.5px solid var(--line-soft);border-radius:12px;padding:8px 10px;">
           <div style="flex:1;min-width:0;">
             <p class="small">${esc(q.text)}</p>
             <p class="tiny muted mono">${difficultyLabel(q.difficulty)} · ${q.minutes} 分钟</p>

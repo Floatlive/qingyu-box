@@ -121,6 +121,14 @@ function updateDraftControls() {
   if (action && date === u.selected) action.textContent = calendarEditLabel(date);
   const hint = document.getElementById("journal-prompt");
   if (hint) hint.hidden = !!u.text;
+  // Typing updates the editor in place. Never offer an example over a draft.
+  const example = DEMO && document.getElementById("demo-first-letter");
+  if (example) {
+    const showExample = date === todayKey() && !u.text && !u.tag && !u.letterOpen;
+    example.hidden = !showExample;
+    document.getElementById("letter-open").hidden = showExample;
+    document.getElementById("mood-submit").hidden = showExample;
+  }
 
   const pending = pendingDrafts.has(date);
   const status = document.getElementById("draft-status");
@@ -289,7 +297,7 @@ function renderWeather() {
       <button id="mood-submit" class="btn primary block" ${!trimmed && !u.tag ? "disabled" : ""} onclick="submitMood()">
       ${isToday ? (existing ? "更新记录" : "记下今天") : "保存 " + t + " 的记录"}
       </button>
-      ${DEMO && isToday && !trimmed && !u.tag ? '<button id="demo-first-letter" class="btn ghost" type="button" onclick="tryDemoLetter()">用示例体验回信</button>' : ""}
+      ${DEMO && isToday ? `<button id="demo-first-letter" class="btn primary" type="button" onclick="tryDemoLetter()">${lifeIcon("spark")}用示例体验回信</button>` : ""}
       <button id="letter-open" class="btn" type="button" aria-expanded="${u.letterOpen}" onclick="showLetter()">${lifeIcon("spark")}心情回信</button>
     </div>
     ${u.letterOpen ? letterPanel() : ""}
@@ -534,7 +542,6 @@ function tryExample() {
   renderWeather();
   document.getElementById("mood-submit")?.focus?.({preventScroll:true});
 }
-
 
 
 /* One-click entry point for the isolated, offline demo only. */

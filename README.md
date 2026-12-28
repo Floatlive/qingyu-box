@@ -2,7 +2,7 @@
 
 **[下载晴雨匣 v2.7.0 试玩包（ZIP）](https://github.com/Floatlive/qingyu-box/raw/refs/heads/main/demo/QingyuBox-Demo.zip)** · [单文件版（HTML）](https://github.com/Floatlive/qingyu-box/raw/refs/heads/main/demo/QingyuBox-Demo.html?download=1)
 
-解压后用 Edge 或 Chrome 打开 `QingyuBox-Demo.html`，点「用示例体验回信」。想把回信变成一件可以做的小事，点「给我一步」→「离线提示」→「加入冒险任务池」。
+解压后用 Edge 或 Chrome 打开 `QingyuBox-Demo.html`，点「用示例体验回信」。想把回信变成一件可以做的小事，点「给我一步」→「加入冒险任务池」。「已加入 · 查看任务」会直接带你到刚添加的小事。
 
 体验版使用本地规则，不连接 AI 模型。刷新后恢复 13 条虚构日记，试写内容会清除。
 

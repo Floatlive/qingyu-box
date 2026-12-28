@@ -23,6 +23,18 @@ body{background:var(--paper)}
   pointer-events:none;background:radial-gradient(ellipse 38% 54% at var(--light) 52%,var(--glow-edge),transparent 88%),
   linear-gradient(var(--sky-top),var(--sky-fog) 42%,var(--glow-edge) 60%,var(--sky-fog))}
 .sky-scene>*{position:absolute}
+/* Older WebViews lack inset and aspect-ratio. Keep the lake and sun visible. */
+@supports not (inset:0){
+  .sky-scene,.mist,.sky-scene::after,.shore,.sail::before{top:0;left:0;right:0;bottom:0}
+  .ridge{top:0;left:0;right:0;bottom:40%}
+  .lake{top:59%;left:0;right:0;bottom:0}
+  .sail::after{top:96%;right:-3px;bottom:-12%;left:-3px}
+}
+@supports not (aspect-ratio:1){
+  .sun{height:76px}
+  .night .sun{height:56px}
+  @media(max-width:540px){.sun,.night .sun{height:46px}}
+}
 .sky-scene::after{content:"";position:absolute;inset:0;background:
   linear-gradient(0deg,var(--paper),transparent 32%),
   linear-gradient(90deg,var(--haze) 1%,var(--haze-end) 63%),
@@ -216,6 +228,16 @@ body{background:var(--paper)}
 
 #app .compose-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 #app #mood-submit{grid-column:2;grid-row:1;max-width:none;width:100%;padding-inline:6px}
+#app #demo-first-letter{grid-column:1/-1;grid-row:1;border-radius:24px;width:100%;margin:0}
+.pool-item:focus{outline:2px solid var(--accent-2);outline-offset:3px}
+#letter-panel{scroll-margin-bottom:16px}
+#letter-panel .step-time{white-space:nowrap;font-size:.875rem;color:var(--muted)}
+#letter-panel .letter-body .btn{width:100%;border-radius:18px;min-height:46px}
+@media(max-width:540px){
+  #letter-panel{scroll-margin-bottom:34px}
+  :root:not(.night) #app .recent-days{background:rgba(255,255,255,.83)}
+  .night #app .recent-days{background:rgba(25,40,57,.86)}
+}
 #letter-open{border-radius:24px;font-size:1rem;color:var(--accent-2);font-weight:600;padding:0 6px;min-height:48px!important}
 #letter-open .life-icon{margin:0;width:19px}
 #app .mood-tools{margin-top:8px;gap:8px;justify-content:center}
