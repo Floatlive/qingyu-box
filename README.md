@@ -1,5 +1,7 @@
 # 晴雨匣 · Qingyu Box
 
+[下载 v2.7.0 本地试玩](demo/QingyuBox-Demo.html?raw=true) · 下载后用浏览器打开，无需联网或安装；点「用示例体验回信」即可试用。**这是离线提示，不是大模型回复。** 体验记录刷新即清除。
+
 [旧版在线体验 · v2.6.1](https://qingyu-box-demo-26.clearcanopy128.chatgpt.site) · 无需下载，刷新后恢复虚构示例。请勿在体验版中保存重要日记。
 
 **Current application version: v2.7.0**

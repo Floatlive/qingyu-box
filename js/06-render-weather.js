@@ -289,6 +289,7 @@ function renderWeather() {
       <button id="mood-submit" class="btn primary block" ${!trimmed && !u.tag ? "disabled" : ""} onclick="submitMood()">
       ${isToday ? (existing ? "更新记录" : "记下今天") : "保存 " + t + " 的记录"}
       </button>
+      ${DEMO && isToday && !trimmed && !u.tag ? '<button id="demo-first-letter" class="btn ghost" type="button" onclick="tryDemoLetter()">用示例体验回信</button>' : ""}
       <button id="letter-open" class="btn" type="button" aria-expanded="${u.letterOpen}" onclick="showLetter()">${lifeIcon("spark")}心情回信</button>
     </div>
     ${u.letterOpen ? letterPanel() : ""}
@@ -534,3 +535,20 @@ function tryExample() {
   document.getElementById("mood-submit")?.focus?.({preventScroll:true});
 }
 
+
+
+/* One-click entry point for the isolated, offline demo only. */
+function tryDemoLetter() {
+  const u = ui.weather;
+  if (!DEMO || u.text || u.tag || u.editDate !== todayKey()) return;
+  tryExample();
+  u.letterOpen = true;
+  u.letterMode = "listen";
+  runLetter(false);
+  const panel = document.getElementById("letter-panel");
+  if (panel) {
+    panel.tabIndex = -1;
+    panel.focus?.({preventScroll:true});
+    panel.scrollIntoView?.({block:"nearest"});
+  }
+}

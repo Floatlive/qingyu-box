@@ -868,3 +868,20 @@ test('the shipped sound collection adds seven prompts and seven adventures',()=>
   assert.equal(run("extraQuests().length"),7);
   assert.equal(run("new Set(Array.from({length:21},(_,i)=>writingPrompt(todayKey(),i)[0])).size"),21);
 });
+
+test('one-click demo opens a real offline response without writing personal data or using a model',()=>{
+  const db=new Map([['qingyu-ai-config',JSON.stringify({apiKey:'private-test'})]]);
+  const run=app(db,true);
+  const before=[...db];
+  run('let outgoing=0;globalThis.fetch=()=>{outgoing++;throw Error("unexpected network")};tryDemoLetter()');
+  assert.ok(run('ui.weather.text.length')>0);
+  assert.equal(run('ui.weather.letterOpen'),true);
+  assert.equal(run('ui.weather.letter.source'),'离线提示');
+  assert.doesNotMatch(run('letterPanel()'),/发送给 AI/);
+  run("selectLetterMode('step');runLetter(false);keepLetterStep();submitMood()");
+  assert.equal(run('outgoing'),0);
+  assert.equal(run('state.customQuests.length'),1);
+  assert.equal(run('state.moods.length'),14);
+  assert.deepEqual([...db],before);
+  assert.equal(app(db,true)('state.moods.length'),13);
+});
