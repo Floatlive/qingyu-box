@@ -885,3 +885,12 @@ test('one-click demo opens a real offline response without writing personal data
   assert.deepEqual([...db],before);
   assert.equal(app(db,true)('state.moods.length'),13);
 });
+
+test('letter actions work on older engines and ignore inherited properties',()=>{
+  const run=app(new Map(),true);
+  run("Object.hasOwn=undefined;tryDemoLetter();selectLetterMode('step');runLetter(false)");
+  assert.ok(run("ui.weather.letter.action"));
+  run("selectLetterMode('constructor')");
+  assert.equal(run("ui.weather.letterMode"),"step");
+  assert.equal(run("readLetter({reply:'好',question:'试试？',action:'toString'},'step')"),null);
+});

@@ -1,6 +1,10 @@
 # 晴雨匣 · Qingyu Box
 
-[下载 v2.7.0 本地试玩](demo/QingyuBox-Demo.html?raw=true) · 下载后用浏览器打开，无需联网或安装；点「用示例体验回信」即可试用。**这是离线提示，不是大模型回复。** 体验记录刷新即清除。
+**[下载晴雨匣 v2.7.0 试玩包（ZIP）](https://github.com/Floatlive/qingyu-box/raw/refs/heads/main/demo/QingyuBox-Demo.zip)** · [单文件版（HTML）](https://github.com/Floatlive/qingyu-box/raw/refs/heads/main/demo/QingyuBox-Demo.html?download=1)
+
+解压后用 Edge 或 Chrome 打开 `QingyuBox-Demo.html`，点「用示例体验回信」。想把回信变成一件可以做的小事，点「给我一步」→「离线提示」→「加入冒险任务池」。
+
+体验版使用本地规则，不连接 AI 模型。刷新后恢复 13 条虚构日记，试写内容会清除。
 
 [旧版在线体验 · v2.6.1](https://qingyu-box-demo-26.clearcanopy128.chatgpt.site) · 无需下载，刷新后恢复虚构示例。请勿在体验版中保存重要日记。
 
@@ -39,10 +43,11 @@ Windows 用户用 `python tools/desktop.py` 在本地打包，解压 ZIP 后双�
 ### 生成离线 Demo
 
 ```sh
-node tools/bundle.cjs --demo
+python tools/demo.py
+APP=demo/QingyuBox-Demo.html node --test tests/*.test.cjs
 ```
 
-打开 `output/demo.html` 即可试用，内含 13 条虚构日记。体验版不读取个人日记、草稿、配图或 AI 设置。所有更改只在当前页面有效，刷新或点「重置示例」即恢复原样。备份、外部 AI 调用和系统通知仅供个人版使用。需要长期记录时，请使用个人版。
+命令会同时生成 `demo/QingyuBox-Demo.html` 和只含该文件的 ZIP。体验版不读取个人日记、草稿、配图或 AI 设置。所有更改只在当前页面有效，刷新或点「重置示例」即恢复原样。备份、外部 AI 调用和系统通知仅供个人版使用。需要长期记录时，请使用个人版。
 
 ## v2.5.1 · 作息和提醒输入
 

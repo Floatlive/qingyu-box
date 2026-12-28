@@ -12,7 +12,9 @@ function inlineStyle(file) {
   });
   return '<style>' + css + '</style>';
 }
+const offlinePolicy = `<meta http-equiv="Content-Security-Policy" content="connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">`;
 const page = read('index.html')
+  .replace('<head>', demo ? '<head>\n' + offlinePolicy : '<head>')
   .replace('</head>', '<!--\n' + read('assets/fluent/LICENSE.txt') + '\n-->\n</head>')
   .replace('<html lang="zh-CN">', demo ? '<html lang="zh-CN" data-demo>' : '<html lang="zh-CN">')
   .replace(/<link rel="stylesheet" href="([^"?]+)(?:\?[^"]*)?"\s*\/>/g,
@@ -20,6 +22,9 @@ const page = read('index.html')
   .replace(/<script src="([^"]+)"><\/script>/g,
     (_, file) => '<script>' + read(file) + '</script>');
 if (/<script src=|<link rel="stylesheet"/.test(page)) throw Error('Unbundled assets');
+if (demo && (!page.includes('<html lang="zh-CN" data-demo>') || !page.includes(offlinePolicy))) {
+  throw Error('Missing demo mode or offline policy');
+}
 const destination = args.find(arg => arg !== '--demo') || path.join(root, 'output', demo ? 'demo.html' : 'qingyu.html');
 fs.mkdirSync(path.dirname(destination), { recursive: true });
 fs.writeFileSync(destination, page);

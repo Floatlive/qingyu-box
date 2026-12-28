@@ -32,7 +32,7 @@ function readLetter(data, mode) {
   const valid = (v,limit) => typeof v === "string" && v.trim().length > 0 && v.length <= limit;
   if (!valid(data.reply,180) || !valid(data.question,80)) return null;
   if (mode === "step" && (typeof data.action !== "string" ||
-      !Object.hasOwn(LETTER_STEPS,data.action))) return null;
+      !Object.prototype.hasOwnProperty.call(LETTER_STEPS,data.action))) return null;
   return { source:"AI 回信", reply:data.reply.trim(), question:data.question.trim(),
     action:mode === "step" ? data.action : null };
 }
@@ -58,7 +58,7 @@ function showLetter() {
 
 function selectLetterMode(mode) {
   const u = ui.weather;
-  if (u.aiBusy || !Object.hasOwn(LETTER_MODES,mode) || mode === u.letterMode) return;
+  if (u.aiBusy || !Object.prototype.hasOwnProperty.call(LETTER_MODES,mode) || mode === u.letterMode) return;
   clearLetter();
   u.letterMode = mode;
   renderWeather();
