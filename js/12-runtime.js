@@ -103,7 +103,7 @@ function switchTab(tab) {
 function applyTheme(dark) {
   const button = document.getElementById("theme-btn");
   document.documentElement.classList.toggle("night", dark);
-  document.querySelector('meta[name="theme-color"]').content = dark ? "#162628" : "#ffffff";
+  document.querySelector('meta[name="theme-color"]').content = dark ? "#152126" : "#fffefa";
   button.setAttribute("aria-pressed", String(dark));
   button.title = dark ? "切换到日间模式" : "切换到夜间模式";
   button.innerHTML = lifeIcon(dark ? "sunny" : "alarm");
@@ -189,9 +189,12 @@ function init() {
   if (!DEMO) initContentPacks();
   initDisplay();
   initCover();
-  document.getElementById("brand-icon").innerHTML = lifeIcon("cloudy");
+  document.getElementById("brand-icon").innerHTML = lifeIcon("lake");
   document.getElementById("data-icon").innerHTML = lifeIcon("archive");
-  // 底部导航
+  for (const name of ["note","heart","calendar"]) {
+    document.getElementById("shelf-"+name).innerHTML = lifeIcon(name);
+  }
+  // Main navigation
   document.querySelectorAll(".tab").forEach((btn) => {
     btn.addEventListener("click", () => switchTab(btn.dataset.tab));
   });

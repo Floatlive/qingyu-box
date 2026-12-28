@@ -66,6 +66,24 @@ function esc(s) {
    ============================================================ */
 let activeTab = "weather";
 
+function openShelf(target) {
+  if (activeTab !== "weather") switchTab("weather");
+  if (target === "calendar") return jumpToJournal("calendar");
+  const u = ui.weather;
+  u.range = null;
+  u.favoritesOnly = target === "favorites";
+  for (const id of ["history-query", "history-filter", "cause-filter"]) {
+    document.getElementById(id).value = "";
+  }
+  filterHistory();
+  jumpToJournal("history");
+}
+
+function refreshShelf() {
+  document.getElementById("shelf-total").textContent = state.moods.length;
+  document.getElementById("shelf-favorites").textContent = state.moods.filter(m=>m.favorite).length;
+}
+
 function renderAll() {
   document.querySelectorAll(".tab").forEach((btn) => {
     btn.setAttribute("aria-current", btn.dataset.tab === activeTab ? "page" : "false");
@@ -77,6 +95,7 @@ function renderAll() {
   // Read images and rebuild lists only for the visible view.
   const render = { weather: renderWeather, quest: renderQuest, cooler: renderCooler,
     trivia: renderTrivia, alarm: renderAlarm };
+  if (activeTab !== "weather") refreshShelf();
   render[activeTab]();
 }
 
@@ -89,11 +108,14 @@ function journalIntro() {
   const now = editDate === today;
   const recent = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
   const byDate = new Map(state.moods.map(m => [m.date, m]));
+  const sky = MOOD_TAGS.find(tag => tag.id === ui.weather.tag)?.w || "clear";
   return `<header class="page-intro journal-intro">
+    ${coastline(sky)}
     <div class="intro-copy">
       <p class="intro-label">${editDate.slice(0, 4)}年${formatCnDate(editDate)}</p>
       <h1 tabindex="-1">${now ? "今天心情怎么样？" : "那天过得怎么样？"}</h1>
     </div>
+  </header>
     <div class="recent-days" role="group" aria-label="选择最近七天的日记">
       ${recent.map(key => {
         const day = parseKey(key);
@@ -107,8 +129,7 @@ function journalIntro() {
           ${entry ? weatherGlyph(weather, "life-icon") : '<i aria-hidden="true"></i>'}
         </button>`;
       }).join("")}
-    </div>
-  </header>`;
+    </div>`;
 }
 
 function updateDraftControls() {
@@ -225,7 +246,7 @@ function renderWeather() {
   }
   const commonTags = MOOD_TAGS.slice(0, 6);
   const selectedExtra = MOOD_TAGS.find((item) => item.id === u.tag && !commonTags.includes(item));
-  const tagButton = (item) => `<button type="button" data-mood="${item.id}" class="chip ${u.tag === item.id ? "on" : ""}" aria-pressed="${u.tag === item.id}" onclick="toggleMoodTag('${item.id}')">${commonTags.includes(item) ? `<span aria-hidden="true" class="mood-art art-${item.w}"></span>` : ""}<span>${item.label}</span></button>`;
+  const tagButton = (item) => `<button type="button" data-mood="${item.id}" class="chip ${u.tag === item.id ? "on" : ""}" aria-pressed="${u.tag === item.id}" onclick="toggleMoodTag('${item.id}')">${commonTags.includes(item) ? moodIcon(item.w) : ""}<span>${item.label}</span></button>`;
   const tagGroups = [
     { label: "轻松 · 有劲", weather: "sunny" },
     { label: "平淡 · 想歇歇", weather: "cloudy" },
@@ -294,11 +315,11 @@ function renderWeather() {
       </div>
     </div>
     <div class="compose-actions">
+      <button id="letter-open" class="btn" type="button" aria-expanded="${u.letterOpen}" onclick="showLetter()">${lifeIcon("spark")}心情回信</button>
       <button id="mood-submit" class="btn primary block" ${!trimmed && !u.tag ? "disabled" : ""} onclick="submitMood()">
       ${isToday ? (existing ? "更新记录" : "记下今天") : "保存 " + t + " 的记录"}
       </button>
       ${DEMO && isToday ? `<button id="demo-first-letter" class="btn primary" type="button" onclick="tryDemoLetter()">${lifeIcon("spark")}用示例体验回信</button>` : ""}
-      <button id="letter-open" class="btn" type="button" aria-expanded="${u.letterOpen}" onclick="showLetter()">${lifeIcon("spark")}心情回信</button>
     </div>
     ${u.letterOpen ? letterPanel() : ""}
     <div class="mood-tools">
@@ -376,6 +397,7 @@ function filterHistory() {
 
 function renderHistory() {
   const u = ui.weather;
+  refreshShelf();
   const query = u.query.trim().toLowerCase();
   const labels = new Map(MOOD_TAGS.map(tag => [tag.id, tag.label]));
   const range = document.getElementById("history-range");
@@ -392,8 +414,9 @@ function renderHistory() {
     (!query || [m.text, m.date, m.cause, formatCnDate(m.date), labels.get(m.tag), weatherLabel(m.weather)].join(" ").toLowerCase().includes(query))
   );
   document.getElementById("history-count").textContent = !state.moods.length
-    ? "记下第一天之后，这里会出现天气卡片。"
-    : matches.length ? `显示 ${Math.min(matches.length, u.limit)} / ${matches.length} 条` : "没有符合条件的记录，试试清除筛选。";
+    ? "写下第一篇日记后，就能在这里回看。"
+    : matches.length ? (matches.length > u.limit ? `显示 ${u.limit} / ${matches.length} 条` : `共 ${matches.length} 条`)
+      : u.favoritesOnly && !state.moods.some(m=>m.favorite) ? "还没有收藏。点「清除筛选」，就可以从全部记录里收藏日记。" : "没有符合条件的记录，试试清除筛选。";
   document.getElementById("history-more").hidden = matches.length <= u.limit;
   document.getElementById("history-results").innerHTML = matches.slice(0, u.limit).map(m => `
       <article class="entry" data-weather="${m.weather}">

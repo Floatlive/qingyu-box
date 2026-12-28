@@ -935,3 +935,28 @@ test('offline prompts use narrow topic cues without overriding mood or sending d
     assert.ok(run("LETTER_STEPS["+JSON.stringify(action)+"][1]<=3"));
   }
 });
+test('journal shortcuts clear earlier filters and keep the current draft',()=>{
+  const run=app(new Map(),true);
+  const count=()=>run('document.getElementById("history-results").innerHTML.split("<article").length-1');
+  run(`jumpToJournal=id=>globalThis.destination=id;
+    weatherTyping("暂存");document.getElementById("history-query").value="没有这样的日记";
+    filterHistory();openShelf("favorites")`);
+  assert.equal(run('destination'),'history');
+  assert.equal(run('document.getElementById("shelf-total").textContent'),13);
+  assert.equal(run('document.getElementById("shelf-favorites").textContent'),2);
+  assert.equal(count(),2);
+  run('toggleFavorite(state.moods.find(m=>m.favorite).id)');
+  assert.equal(run('document.getElementById("shelf-favorites").textContent'),1);
+  assert.equal(count(),1);
+  run('openShelf("all");openShelf("calendar")');
+  assert.equal(count(),13);
+  assert.equal(run('destination'),'calendar');
+  assert.equal(run('ui.weather.text'),'暂存');
+});
+test('journal scene follows mood selection and deselection',()=>{
+  const run=app();
+  run('toggleMoodTag("rain")');
+  assert.match(run('journalIntro()'),/data-sky="rain"/);
+  run('toggleMoodTag("rain")');
+  assert.match(run('journalIntro()'),/data-sky="clear"/);
+});

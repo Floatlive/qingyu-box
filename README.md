@@ -1,6 +1,10 @@
 # 晴雨匣 · Qingyu Box
 
-**[下载晴雨匣 v2.7.0 试玩包（ZIP）](https://github.com/Floatlive/qingyu-box/raw/refs/heads/main/demo/QingyuBox-Demo.zip)** · [单文件版（HTML）](https://github.com/Floatlive/qingyu-box/raw/refs/heads/main/demo/QingyuBox-Demo.html?download=1)
+**[下载晴雨匣 v2.8.0 Windows 个人版](https://github.com/Floatlive/qingyu-box/raw/refs/heads/main/downloads/QingyuBox-v2.8.0-Windows.zip)**
+
+完整解压至固定文件夹，双击「启动晴雨匣.cmd」。个人版可保存日记，接入模型需自行配置「AI 设置」。升级前先保存草稿，在旧版「备份」中导出 JSON。请保留原文件，确认新版能读到记录再整理。
+
+**[下载晴雨匣 v2.8.0 试玩包（ZIP）](https://github.com/Floatlive/qingyu-box/raw/refs/heads/main/demo/QingyuBox-Demo.zip)** · [单文件版（HTML）](https://github.com/Floatlive/qingyu-box/raw/refs/heads/main/demo/QingyuBox-Demo.html?download=1)
 
 解压后用 Edge 或 Chrome 打开 `QingyuBox-Demo.html`，点「用示例体验回信」。想把回信变成一件可以做的小事，点「给我一步」→「加入冒险任务池」。「已加入 · 查看任务」会直接带你到刚添加的小事。
 
@@ -8,11 +12,21 @@
 
 [旧版在线体验 · v2.6.1](https://qingyu-box-demo-26.clearcanopy128.chatgpt.site) · 无需下载，刷新后恢复虚构示例。请勿在体验版中保存重要日记。
 
-**Current application version: v2.7.0**
+**Current application version: v2.8.0**
 
 A local-first AI journal for recording feelings, organizing everyday life, and
 winding down before bed. It runs in desktop and mobile browsers, with a Simplified Chinese interface,
 adjustable display settings and local storage for personal records.
+
+## v2.8.0 · 湖边日记
+
+![晴雨匣桌面体验版，左侧导航，中间写日记，右侧回顾近七天](assets/screenshots/journal-desktop.png)
+
+[查看手机布局截图](assets/screenshots/journal-mobile.png) · 两张截图均使用体验版的虚构日记。
+
+- **心情日记**　点选天气表情，湖边的天色随之改变。冒险、冷静、新知和入睡页分别用热气球、帆船、纸飞机和小屋标识。切换到夜间模式可见星空。
+- **查看记录**　电脑侧栏可直接打开全部记录、收藏和日历。前两个入口会清除先前的搜索条件，保留正在写的草稿。手机保留底部导航，点「此刻的心情」右侧的「记录」查看往期日记。
+- **心情回顾**　为不支持颜色混合的浏览器补上柱形图配色，避免有数据的日期显示为空白。
 
 ## v2.7.0 · 本地 AI 应用
 
@@ -28,7 +42,7 @@ Windows 用户用 `python tools/desktop.py` 在本地打包，解压 ZIP 后双�
 
 回顾中的「上一篇」「下一篇」只翻阅所选时段内有记录的日期。七日图可点选日期，或在柱形上用左右方向键切换。没有填写强度的日记也可以翻阅，未保存的草稿会留在原来的日期。
 
-界面使用 [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji) 的 10 个彩色图标，来源与授权见 [LICENSE.txt](assets/fluent/LICENSE.txt)。图标和许可文本均已包含在离线构建中。
+旧版的 [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji) 图标及[许可](assets/fluent/LICENSE.txt) 仍保留在仓库。v2.8.0 使用内联 SVG 图标和 CSS 风景，无需在线加载。
 
 ## v2.6.1 · 写日记与回顾
 
@@ -159,7 +173,7 @@ unencrypted and may include personal journal entries, messages and photos.
 index.html                  Application shell
 css/style.css               Responsive theme
 css/landscape.css           Day and night scene, layout and mood controls
-assets/fluent/              Local weather and tool icons with license
+assets/fluent/              Legacy weather and tool icons with license
 js/01-core.js               Mood definitions and helpers
 js/02-content.js            Built-in activities and trivia
 js/03-model.js              Data normalization and merging
@@ -209,6 +223,12 @@ node --test tests/*.test.cjs
 
 The optional browser test requires Python, Playwright and Chromium.
 Run `python tests/journal.py` from the repository root.
+
+The v2.8.0 demo was exercised in Qt WebEngine at 320, 390, 768, 860 and
+1280 CSS pixels, including the sample letter, task pool, save, reset on
+reload and five views in night mode with large type. The sidebar checks
+also covered the favorites filter and calendar focus. These were simulated
+viewports. The Windows launcher and a live model were not exercised.
 
 The v2.7.0 demo was checked in Chromium on desktop and in mobile and
 tablet widths. Checks included the night-mode pause panel, large text,
