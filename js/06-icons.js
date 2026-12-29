@@ -1,5 +1,6 @@
 function lifeIcon(name, cls) {
   const shapes = {
+    envelope: '<rect x="2" y="5" width="20" height="15" rx="3" fill="currentColor" fill-opacity=".08"/><path d="m3 7 9 7 9-7M3 18l6-6m6 0 6 6"/>',
     lake: '<circle cx="12" cy="12" r="11" fill="var(--grad)" stroke="none"/><circle cx="14.8" cy="8.3" r="3.35" fill="#ffca73" stroke="none"/><path d="M4 13q3-3 8 0t8 0M6 16.5q2-2 6 0t6 0" stroke="#fff9e9" stroke-width="1.45"/>',
     calendar: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 15h2m4 0h2"/>',
     sunny: '<circle cx="12" cy="12" r="4" fill="currentColor" fill-opacity=".18"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4"/>',

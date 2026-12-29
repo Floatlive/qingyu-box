@@ -317,26 +317,37 @@ body,#app{background:var(--paper)}
 #app #mood-submit{grid-column:2;grid-row:1;max-width:none;width:100%;padding-inline:6px}
 #app #demo-first-letter{grid-column:1/-1;grid-row:1;border-radius:12px;width:100%;margin:0}
 .pool-item:focus{outline:2px solid var(--accent-2);outline-offset:3px}
-#letter-panel{scroll-margin-bottom:16px}
+#letter-panel{scroll-margin:14px 0 22px;overflow-wrap:anywhere}
 #letter-panel .step-time{white-space:nowrap;font-size:.875rem;color:var(--muted)}
 #letter-panel .letter-body .btn{width:100%;border-radius:12px;min-height:46px}
-@media(max-width:540px){
-  #letter-panel{scroll-margin-bottom:34px}
+@media(max-width:859px){
+  #letter-panel{scroll-margin-bottom:12px}
 }
 #letter-open{border-radius:12px;font-size:1rem;color:var(--accent-2);font-weight:600;padding:0 6px;min-height:48px!important}
-#letter-open .life-icon{margin:0;width:19px}
+#letter-open .life-icon,#demo-first-letter .life-icon{margin:0 6px 0 0;width:19px}
 #app .mood-tools{margin-top:8px;gap:8px;justify-content:center}
 #app .mood-tools .btn{color:var(--muted);font-size:.875rem}
 .letter{margin-top:16px;background:var(--line-soft);border-radius:15px;padding:10px 18px 16px}
 .letter h3{font-size:1.0625rem}
-.letter h3 .life-icon{display:inline-block;color:var(--accent-2)}
+#app .letter h3 .life-icon{display:inline-block;color:var(--accent-2);vertical-align:middle;margin-right:4px}
 .letter-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:4px 0 12px}
 .letter-modes button{border:0;border-radius:12px;background:transparent;color:var(--ink-soft);min-height:44px;padding:0 3px;font-size:.875rem}
 .letter-modes button[aria-pressed=true]{background:var(--card);color:var(--accent-2);box-shadow:var(--shade);font-weight:650}
 .letter .tiny{font-size:.8125rem;line-height:1.7;overflow-wrap:anywhere}
-.letter-body{margin-top:14px;border-top:1px solid var(--line);padding-top:12px;line-height:1.8}
-.letter-body strong{color:var(--accent-2);font-size:.875rem}
-.letter-body p,.letter-body button,.letter [role=status]>.small{margin-top:8px}
+.letter-body{line-height:1.75;border-radius:8px;padding:8px 16px 12px;background:var(--paper);
+  box-shadow:0 1px 3px #193d3612;position:relative;overflow:hidden}
+.letter-body::before{content:"";position:absolute;left:0;top:0;right:0;height:3px;opacity:.68;
+  background:repeating-linear-gradient(120deg,var(--accent) 0 9px,transparent 9px 16px,#d98559 16px 25px,transparent 25px 32px)}
+.letter-byline{display:flex;align-items:center;justify-content:space-between;gap:6px;
+  min-height:44px;color:var(--muted);font-size:.875rem;border-bottom:1px dashed var(--line)}
+.letter-byline svg{width:28px;height:28px;transform:rotate(-14deg)}
+.letter-byline button{flex:none;min-height:44px;color:var(--accent-2)}
+.letter-body p,.letter-body>.btn,.letter [role=status]>.small,.letter>.tiny{margin-top:10px}
+.letter-body .letter-copy{font:500 1.125rem/1.8 var(--serif);color:var(--ink)}
+.letter-body>.text-action{margin-top:6px;min-height:44px}
+.letter-task{font-size:1.05rem}
+.letter-task .step-time{display:inline-block;margin-left:4px}
+@media(max-width:365px){.letter-body{padding-inline:10px}}
 .letter-actions{margin-top:12px;display:flex;flex-wrap:wrap;gap:6px}
 .letter-actions .btn{background:var(--card)}
 .letter-actions .btn.primary{background:var(--grad)}

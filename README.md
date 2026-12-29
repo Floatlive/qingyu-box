@@ -1,24 +1,32 @@
 # 晴雨匣 · Qingyu Box
 
-**[直接体验晴雨匣 v2.8.0](https://qingyu-box-demo-26.clearcanopy128.chatgpt.site)** · 手机和电脑都能打开，无需登录或下载。
+**[直接体验晴雨匣 v2.8.1](https://qingyu-box-demo-26.clearcanopy128.chatgpt.site)** · 手机和电脑都能打开，无需登录或下载。
 
 点「用示例体验回信」，选「给我一步」，再点「加入冒险任务池」。点「已加入 · 查看任务」就能看到刚添加的小事。也可以自己写一句话，选择心情，再点「记下今天」查看七日变化。
 
 在线和离线体验版均使用本地规则，不连接 AI 模型。刷新后恢复 13 条虚构日记，试写内容会清除。请勿在体验版中保存重要日记。
 
-**[下载晴雨匣 v2.8.0 Windows 个人版](https://github.com/Floatlive/qingyu-box/raw/refs/heads/main/downloads/QingyuBox-v2.8.0-Windows.zip)**
+**[下载晴雨匣 v2.8.1 Windows 个人版](https://github.com/Floatlive/qingyu-box/raw/refs/heads/main/downloads/QingyuBox-v2.8.1-Windows.zip)**
 
 完整解压至固定文件夹，双击「启动晴雨匣.cmd」。个人版可保存日记，接入模型需自行配置「AI 设置」。升级前先保存草稿，在旧版「备份」中导出 JSON。请保留原文件，确认新版能读到记录再整理。
 
-**[下载晴雨匣 v2.8.0 试玩包（ZIP）](https://github.com/Floatlive/qingyu-box/raw/refs/heads/main/demo/QingyuBox-Demo.zip)** · [单文件版（HTML）](https://github.com/Floatlive/qingyu-box/raw/refs/heads/main/demo/QingyuBox-Demo.html?download=1)
+**[下载晴雨匣 v2.8.1 试玩包（ZIP）](https://github.com/Floatlive/qingyu-box/raw/refs/heads/main/demo/QingyuBox-Demo.zip)** · [单文件版（HTML）](https://github.com/Floatlive/qingyu-box/raw/refs/heads/main/demo/QingyuBox-Demo.html?download=1)
 
 下载 ZIP 后解压，用 Edge 或 Chrome 打开 `QingyuBox-Demo.html` 即可离线体验。
 
-**Current application version: v2.8.0**
+**Current application version: v2.8.1**
 
 A local-first AI journal for recording feelings, organizing everyday life, and
 winding down before bed. It runs in desktop and mobile browsers, with a Simplified Chinese interface,
 adjustable display settings and local storage for personal records.
+
+## v2.8.1 · 心情回信
+
+试写「闻到桂花香，忽然想起了以前的院子」，点「心情回信」和「给我一步」。在个人版中，先点「离线提示」即可试用本地规则。
+
+- **换一步**　离线回信可在两条行动建议间切换，每条约 1 至 3 分钟。只在点「加入冒险任务池」时保存当前这条。切换建议不会移除之前保存的任务。
+- **接着写日记**　在「听我说说」和「换个角度」里，点「接着写日记」会收起回信并把光标放回正文末尾。
+- **回信来源**　信纸上标出日记日期和回信来源。离线规则根据有限的关键词与心情匹配 16 类情境，匹配不到时使用通用心情提示。切换离线建议不会发出模型请求。个人版的 AI 回信需要另行配置和手动发送。
 
 ## v2.8.0 · 湖边日记
 
@@ -225,6 +233,12 @@ node --test tests/*.test.cjs
 
 The optional browser test requires Python, Playwright and Chromium.
 Run `python tests/journal.py` from the repository root.
+
+For v2.8.1, the regression suite checks all 14 built-in sample entries,
+12 additional phrases and counterexamples, reversible offline actions,
+and explicit consent for model requests. The 320 and 390 CSS pixel browser
+checks covered day and night modes, task selection and continuing a draft.
+Model calls in tests are simulated.
 
 The v2.8.0 demo was exercised in Qt WebEngine at 320, 390, 768, 860 and
 1280 CSS pixels, including the sample letter, task pool, save, reset on

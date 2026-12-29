@@ -960,3 +960,73 @@ test('journal scene follows mood selection and deselection',()=>{
   run('toggleMoodTag("rain")');
   assert.match(run('journalIntro()'),/data-sky="clear"/);
 });
+
+test('all built-in examples have a specific cue and two different short steps',()=>{
+  const run=app(new Map(),true);
+  const samples=run('WRITING_PROMPTS');
+  const expected=['motion','opening','boundary','sound','caption','freeTime','beforeAfter',
+    'postcard','tip','outline','bookmark','listen','scent','landmark'];
+  assert.equal(samples.length,expected.length);
+  samples.forEach(([,text,tag],i)=>{
+    const values=JSON.stringify(text)+','+JSON.stringify(tag);
+    const cue=run('offlineCue('+values+')');
+    assert.equal(cue?.[2],expected[i],text);
+    assert.notEqual(cue[0],cue[1]);
+    assert.notEqual(cue[2],cue[3]);
+    for(const key of cue.slice(2)){
+      const [step,minutes]=run('LETTER_STEPS['+JSON.stringify(key)+']');
+      assert.ok(step.length<=80 && minutes>=1 && minutes<=3);
+    }
+  });
+});
+
+test('new wording and counterexamples keep topic cues separate from mood fallback',()=>{
+  const run=app();
+  for (const [text,tag,key] of [
+    ['闻到桂花香，忽然想起了以前的院子',null,'scent'],
+    ['路上碰到一只小猫',null,'motion'],
+    ['明天要面试，有点紧张',null,'opening'],
+    ['朋友临时改期了，有点失落',null,'boundary'],
+    ['他迟迟没回消息，我有点担心',null,'compare'],
+    ['手头工作太多了，不知道从哪开始',null,'focus'],
+    ['我还没回家',null,'notice'],
+    ['上台没有忘词','muggy','focus'],
+    ['没听完播客','rain','draft'],
+    ['窗外在下雨，听雨','storm','draft'],
+    ['我闻到了烤面包的香味',null,'notice'],
+    ['朋友说晚上来','sunny','remember']
+  ]) assert.equal(run('localLetter('+JSON.stringify(text)+','+JSON.stringify(tag)+',"step").action'),key,text);
+});
+
+test('switching a local step is reversible, private, and only saves the chosen step',async()=>{
+  for(const demo of [true,false]){
+    const run=app(new Map(),demo);
+    await run(config+';'+letterMock+'weatherTyping("闻到饭香，想起了外婆");showLetter();runLetter(false)');
+    run('selectLetterMode("step")');
+    assert.equal(run('ui.weather.letter.action'),'scent');
+    run('swapLetterStep()');
+    assert.equal(run('ui.weather.letter.action'),'postcard');
+    assert.equal(run('state.customQuests.length'),0);
+    run('keepLetterStep();keepLetterStep();swapLetterStep()');
+    assert.equal(run('ui.weather.letter.action'),'scent');
+    assert.equal(run('state.customQuests.length'),1);
+    assert.equal(run('state.customQuests[0].text'),run('LETTER_STEPS.postcard[0]'));
+    assert.doesNotMatch(run('letterPanel()'),/letter-view-quest/);
+    run('swapLetterStep()');
+    assert.match(run('letterPanel()'),/letter-view-quest/);
+    run('weatherTyping("内容已改");swapLetterStep()');
+    assert.equal(run('ui.weather.letter'),null);
+    assert.equal(run('sent.length'),0);
+  }
+});
+
+test('AI step remains distinct from local alternatives and requires another explicit request',async()=>{
+  const run=app();
+  await run(config+';'+letterMock+'weatherTyping("明天发言");showLetter();selectLetterMode("step");runLetter(true)');
+  assert.doesNotMatch(run('letterPanel()'),/letter-swap/);
+  run('swapLetterStep()');
+  assert.equal(run('ui.weather.letter.action'),'focus');
+  run('selectLetterMode("listen")');
+  assert.equal(run("ui.weather.letter"),null);
+  assert.equal(run('sent.length'),1);
+});

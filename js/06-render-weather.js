@@ -315,11 +315,11 @@ function renderWeather() {
       </div>
     </div>
     <div class="compose-actions">
-      <button id="letter-open" class="btn" type="button" aria-expanded="${u.letterOpen}" onclick="showLetter()">${lifeIcon("spark")}心情回信</button>
+      <button id="letter-open" class="btn" type="button" aria-expanded="${u.letterOpen}" onclick="showLetter()">${lifeIcon("envelope")}心情回信</button>
       <button id="mood-submit" class="btn primary block" ${!trimmed && !u.tag ? "disabled" : ""} onclick="submitMood()">
       ${isToday ? (existing ? "更新记录" : "记下今天") : "保存 " + t + " 的记录"}
       </button>
-      ${DEMO && isToday ? `<button id="demo-first-letter" class="btn primary" type="button" onclick="tryDemoLetter()">${lifeIcon("spark")}用示例体验回信</button>` : ""}
+      ${DEMO && isToday ? `<button id="demo-first-letter" class="btn primary" type="button" onclick="tryDemoLetter()">${lifeIcon("envelope")}用示例体验回信</button>` : ""}
     </div>
     ${u.letterOpen ? letterPanel() : ""}
     <div class="mood-tools">
