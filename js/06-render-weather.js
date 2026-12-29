@@ -111,6 +111,9 @@ function journalIntro() {
   const sky = MOOD_TAGS.find(tag => tag.id === ui.weather.tag)?.w || "clear";
   return `<header class="page-intro journal-intro">
     ${coastline(sky)}
+    <button id="lake-open" type="button" aria-haspopup="dialog" data-sky="${sky}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg>看风景
+    </button>
     <div class="intro-copy">
       <p class="intro-label">${editDate.slice(0, 4)}年${formatCnDate(editDate)}</p>
       <h1 tabindex="-1">${now ? "今天心情怎么样？" : "那天过得怎么样？"}</h1>

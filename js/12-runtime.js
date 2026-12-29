@@ -189,6 +189,7 @@ function init() {
   if (!DEMO) initContentPacks();
   initDisplay();
   initCover();
+  initLake();
   document.getElementById("brand-icon").innerHTML = lifeIcon("lake");
   document.getElementById("data-icon").innerHTML = lifeIcon("archive");
   for (const name of ["note","heart","calendar"]) {

@@ -1030,3 +1030,68 @@ test('AI step remains distinct from local alternatives and requires another expl
   assert.equal(run("ui.weather.letter"),null);
   assert.equal(run('sent.length'),1);
 });
+
+test('lake opens with the selected weather, not journal text',()=>{
+  const run=app();
+  run('weatherTyping("private");toggleMoodTag("rain")');
+  assert.match(run('journalIntro()'),/id="lake-open"[^>]*data-sky="rain"/);
+  assert.doesNotMatch(run('journalIntro()'),/private/);
+  assert.equal(run('firstLakeScene("clear",false)'),'sunset');
+  assert.equal(run('firstLakeScene("clear",true)'),'stars');
+  assert.equal(run('firstLakeScene("storm",true)'),'rain');
+});
+
+function lakeHarness(reduced=false){
+  const run=app(new Map(),true);
+  run(`
+    weatherTyping("湖边的草稿");
+    const lakeNode=()=>({events:{},addEventListener(k,fn){this.events[k]=fn},setAttribute(k,v){this[k]=v}});
+    const lakeEl=id=>Object.assign(document.getElementById(id),lakeNode());
+    const panel=lakeEl("lake-panel"), canvas=lakeEl("lake-water"), closeBtn=lakeEl("lake-close"),
+      playBtn=lakeEl("lake-play"), view=lakeEl("view-weather"), cover=lakeEl("cover-modal");
+    const picks=["sunset","rain","stars"].map(lake=>({...lakeNode(),dataset:{lake}}));
+    panel.querySelectorAll=()=>picks;
+    panel.showModal=()=>{panel.open=true};
+    panel.close=()=>{panel.open=false;panel.events.close()};
+    const gradientStub=()=>({addColorStop(){}});
+    const paintStub={createLinearGradient:gradientStub,createRadialGradient:gradientStub,
+      drawImage(){},fillRect(){},save(){},restore(){},scale(){},translate(){}};
+    Object.assign(canvas,{getContext:()=>paintStub,clientWidth:320,clientHeight:510});
+    document.createElement=()=>({getContext:()=>paintStub});
+    Object.assign(document,lakeNode(),{hidden:false});
+    document.documentElement.classList={contains:k=>k==="covered"&&cover.open};
+    const media={...lakeNode(),matches:${reduced}};
+    globalThis.window={...lakeNode(),matchMedia:()=>media};
+    const frames=new Map();
+    let nextId=0;
+    globalThis.requestAnimationFrame=fn=>{frames.set(++nextId,fn);return nextId};
+    globalThis.cancelAnimationFrame=id=>frames.delete(id);
+    const advance=()=>{const [id,fn]=frames.entries().next().value;frames.delete(id);fn(id*50)};
+    initLake();
+    const openLake=()=>view.events.click({target:{closest:()=>({dataset:{sky:"rain"}})}});
+    openLake();
+  `);
+  return run;
+}
+
+test('lake respects reduced motion, manual pause and preserves drafts',()=>{
+  const run=lakeHarness(true);
+  assert.equal(run('frames.size'),0);
+  assert.equal(run('playBtn["aria-label"]'),'播放风景');
+  assert.equal(run('playBtn.events.click(); advance(); frames.size'),1);
+  assert.equal(run('picks[2].events.click(); frames.size'),1);
+  assert.equal(run('picks.map(b=>b["aria-pressed"]).join()'),'false,false,true');
+  assert.equal(run('playBtn.events.click();picks[0].events.click();frames.size'),0);
+  assert.equal(run('closeBtn.events.click();ui.weather.text'),'湖边的草稿');
+});
+
+test('lake stops offscreen, behind privacy cover and on close without duplicate loops',()=>{
+  const run=lakeHarness();
+  assert.equal(run('advance();document.hidden=true;document.events.visibilitychange();frames.size'),0);
+  assert.equal(run('document.hidden=false;document.events.visibilitychange();frames.size'),1);
+  assert.equal(run('cover.open=true;advance();frames.size'),0);
+  assert.equal(run('cover.open=false;cover.events.close();frames.size'),1);
+  assert.equal(run('panel.close();frames.size'),0);
+  assert.equal(run('openLake();panel.events.close();advance();frames.size'),1);
+  assert.equal(run('media.matches=true;media.events.change();frames.size'),0);
+});
