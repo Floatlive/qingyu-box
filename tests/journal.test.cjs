@@ -1095,3 +1095,62 @@ test('lake stops offscreen, behind privacy cover and on close without duplicate 
   assert.equal(run('openLake();panel.events.close();advance();frames.size'),1);
   assert.equal(run('media.matches=true;media.events.change();frames.size'),0);
 });
+
+const writingField = `
+  const editorField = Object.assign(document.getElementById("mood-text"), {
+    focus(){document.activeElement=this}, closest(){return {scrollIntoView(){}}},
+    setSelectionRange(a,b){this.selectionStart=a;this.selectionEnd=b},removeAttribute(name){delete this[name]}
+  });
+`;
+test('continuing from a letter preserves both offline questions, separate from the draft',()=>{
+  const run=app(new Map(),true);
+  run(writingField+'weatherTyping("怕开会忘词");showLetter();editorField.value=ui.weather.text;continueJournal()');
+  const initial=run("ui.weather.writingCue.question");
+  assert.match(initial,/开口/);
+  assert.equal(run("editorField.selectionStart"),5);
+  assert.equal(run("ui.weather.letterOpen"),false);
+  assert.match(run('document.getElementById("view-weather").innerHTML'),/aria-describedby="cue-question"/);
+  run('weatherTyping("怕开会忘词，我想先讲故事");editorField.setSelectionRange(2,2);switchWritingCue()');
+  assert.match(run("ui.weather.writingCue.question"),/记住一句话/);
+  assert.equal(run('editorField.selectionStart'),2);
+  assert.equal(run('drafts.get(todayKey()).text'),"怕开会忘词，我想先讲故事");
+  assert.equal(run('switchWritingCue();ui.weather.writingCue.question'),initial);
+  run("submitMood()");
+  assert.equal(run('state.moods[0].text'),"怕开会忘词，我想先讲故事");
+  assert.equal(run('ui.weather.writingCue'),null);
+});
+
+test('temporary questions clear on editing changes without leaking to other dates',()=>{
+  for(const effect of ['weatherTyping("")','dismissWritingCue()','toggleMoodTag("sunny")',
+    'discardDraft();discardDraft()','editJournalDay(addDays(todayKey(),-1))','showLetter()']){
+    const run=app();
+    run(writingField+'weatherTyping("雨天");showLetter();runLetter(false);continueJournal()');
+    assert.ok(run('ui.weather.writingCue'));
+    run(effect);
+    assert.equal(run('ui.weather.writingCue'),null,effect);
+  }
+});
+
+test('a mood-only entry gets a single writing prompt and dismissing restores the daily prompt',()=>{
+  const run=app(new Map(),true);
+  run(writingField+'toggleMoodTag("rain");showLetter();continueJournal()');
+  assert.equal(run('document.getElementById("journal-prompt").hidden'),true);
+  assert.equal(run("ui.weather.text"),"");
+  assert.equal(run('dismissWritingCue();document.getElementById("journal-prompt").hidden'),false);
+  assert.equal(run('document.activeElement===editorField'),true);
+});
+
+test('model follow-up is escaped, ephemeral and excluded from the next model input',async()=>{
+  const storage=new Map(),run=app(storage);
+  await run(config+';'+letterMock+writingField+`
+    result.question="<b>追问标记</b>？";weatherTyping("明天发言");showLetter();runLetter(true)`);
+  run('continueJournal();weatherTyping("明天发言，先讲故事");switchWritingCue()');
+  assert.match(run("writingCueHtml()"),/&lt;b&gt;追问标记/);
+  assert.doesNotMatch(run("writingCueHtml()"),/<b>|cue-switch/);
+  assert.equal(run('sent.length'),1);
+  assert.doesNotMatch([...storage.values()].join(''),/追问标记/);
+  await run('showLetter();runLetter(true)');
+  assert.equal(run('sent.length'),2);
+  assert.doesNotMatch(run('sent[1].opt.body'),/追问标记/);
+  assert.equal(JSON.parse(run("JSON.parse(sent[1].opt.body).messages[1].content")).text,"明天发言，先讲故事");
+});

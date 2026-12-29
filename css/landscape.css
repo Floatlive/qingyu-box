@@ -392,3 +392,27 @@ html:has(#lake-panel[open]){overflow:hidden}
   #lake-panel .lake-top,#lake-panel .lake-bar{padding:4px 10px}
   #lake-panel{height:95dvh}
 }
+
+/* A temporary excerpt from the letter, separate from editable text. */
+#writing-cue{
+  margin:-4px -6px 13px;padding:0 12px 12px;
+  background:var(--line-soft);border-radius:10px;overflow-wrap:anywhere;
+  border-inline-start:3px solid var(--accent)
+}
+.cue-tools,.cue-tools span{display:flex;align-items:center;gap:6px}
+.cue-tools{flex-wrap:wrap;margin-right:-6px}
+.cue-tools span{font-size:.875rem;color:var(--ink-soft);margin-right:auto}
+#app .cue-tools svg{width:18px;height:18px;color:var(--accent-2)}
+#app .cue-tools button{min-height:44px;min-width:44px;padding:0 4px;font-size:.875rem;color:var(--accent-2)}
+#cue-question{margin:0;color:var(--ink);font:600 1.0625rem/1.65 var(--serif)}
+[data-reading=large] #app .cue-tools :is(button,span){font-size:1rem}
+[data-reading=large] #cue-question{font-size:1.1875rem}
+@media (max-width:365px){
+  #writing-cue{padding-inline:9px}
+  .cue-tools{gap:2px}
+  #app .cue-tools svg{display:none}
+}
+@media (forced-colors:none){
+  #app #journal-editor .writing-area:has(#mood-text:focus-visible){box-shadow:0 0 0 1px var(--accent)}
+  #app .writing-area:has(#mood-text:focus-visible) #mood-text{outline:none}
+}

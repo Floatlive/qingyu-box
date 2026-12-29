@@ -1,24 +1,31 @@
 # 晴雨匣 · Qingyu Box
 
-**[直接体验晴雨匣 v2.9.0](https://qingyu-box-demo-26.clearcanopy128.chatgpt.site)** · 手机和电脑都能打开，无需登录或下载。
+**[直接体验晴雨匣 v2.9.1](https://qingyu-box-demo-26.clearcanopy128.chatgpt.site)** · 手机和电脑都能打开，无需登录或下载。
 
 点「用示例体验回信」，选「给我一步」，再点「加入冒险任务池」。点「已加入 · 查看任务」就能看到刚添加的小事。也可以自己写一句话，选择心情，再点「记下今天」查看七日变化。
 
 在线和离线体验版均使用本地规则，不连接 AI 模型。刷新后恢复 13 条虚构日记，试写内容会清除。请勿在体验版中保存重要日记。
 
-**[下载晴雨匣 v2.9.0 Windows 个人版](https://github.com/Floatlive/qingyu-box/raw/refs/heads/main/downloads/QingyuBox-v2.9.0-Windows.zip)**
+**[下载晴雨匣 v2.9.1 Windows 个人版](https://github.com/Floatlive/qingyu-box/raw/refs/heads/main/downloads/QingyuBox-v2.9.1-Windows.zip)**
 
 完整解压至固定文件夹，双击「启动晴雨匣.cmd」。个人版可保存日记，接入模型需自行配置「AI 设置」。升级前先保存草稿，在旧版「备份」中导出 JSON。请保留原文件，确认新版能读到记录再整理。
 
-**[下载晴雨匣 v2.9.0 试玩包（ZIP）](https://github.com/Floatlive/qingyu-box/raw/refs/heads/main/demo/QingyuBox-Demo.zip)** · [单文件版（HTML）](https://github.com/Floatlive/qingyu-box/raw/refs/heads/main/demo/QingyuBox-Demo.html?download=1)
+**[下载晴雨匣 v2.9.1 试玩包（ZIP）](https://github.com/Floatlive/qingyu-box/raw/refs/heads/main/demo/QingyuBox-Demo.zip)** · [单文件版（HTML）](https://github.com/Floatlive/qingyu-box/raw/refs/heads/main/demo/QingyuBox-Demo.html?download=1)
 
 下载 ZIP 后解压，用 Edge 或 Chrome 打开 `QingyuBox-Demo.html` 即可离线体验。
 
-**Current application version: v2.9.0**
+**Current application version: v2.9.1**
 
 A local-first AI journal for recording feelings, organizing everyday life, and
 winding down before bed. It runs in desktop and mobile browsers, with a Simplified Chinese interface,
 adjustable display settings and local storage for personal records.
+
+## v2.9.1 · 带着问题接着写
+
+点「用示例体验回信」→「接着写日记」，问题会留在输入框上方。试着补一句，再点「换个角度」，刚才输入的内容和光标位置都会保留。个人版也可从「心情回信」进入。
+
+- 离线提示可以在两个问题之间切换。个人版收到 AI 回信后，只显示这封信的追问，不会再次请求模型。
+- 问题只在当前编辑页面临时显示，不计入 200 字，不会写入草稿、记录或备份。点「收起」即可移除，保存或切换日期也会清除。
 
 ## v2.9.0 · 湖边小憩
 

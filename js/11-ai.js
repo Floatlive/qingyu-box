@@ -16,6 +16,7 @@ function weatherTyping(v) {
   ui.weather.aiMsg = null;
   document.getElementById("weather-message")?.remove();
   ui.weather.text = v;
+  if (!v && ui.weather.writingCue) dismissWritingCue(false);
   const panel = document.getElementById("letter-panel");
   if (ui.weather.letterOpen && panel) panel.outerHTML = letterPanel();
   captureDraft();
@@ -41,6 +42,7 @@ async function runWeatherAi() {
   if (!providerReady(cfg)) {
     // 没配接口：回退本地关键词推断
     const w = mapMood(text, null);
+    u.writingCue = null;
     u.tag = MOOD_TAGS.some((t) => t.id === w) ? w : null;
     captureDraft();
     u.aiMsg = "已按本地关键词选择心情，文字没有发送到外部服务。";
@@ -59,6 +61,7 @@ async function runWeatherAi() {
       if (byLabel) tagId = byLabel.id;
     }
     if (!MOOD_TAGS.some(t => t.id === tagId)) return false;
+    u.writingCue = null;
     u.tag = tagId;
     captureDraft();
     u.aiMsg = "已选择心情。你可以点其他标签调整。";
@@ -73,6 +76,7 @@ function toggleMoodTag(id) {
   clearLetter();
   cancelAi("weather");
   ui.weather.aiMsg = null;
+  ui.weather.writingCue = null;
   ui.weather.tag = ui.weather.tag === id ? null : id;
   captureDraft();
   renderWeather();

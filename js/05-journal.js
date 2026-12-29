@@ -77,6 +77,7 @@ function resetEditor() {
   const u = ui.weather;
   clearLetter();
   u.letterOpen = false;
+  u.writingCue = null;
   u.promptIndex = 0;
   u.hydrated = false;
   u.moreTags = false;

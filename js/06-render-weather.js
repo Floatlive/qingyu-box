@@ -24,7 +24,7 @@ const ui = {
     calY: now0.getFullYear(), calM: now0.getMonth(), selected: todayKey(now0),
     confirmId: null, removed: null, discardConfirm: false, hydrated: false,
     cause: "", intensity: null, detailsOpen: false,
-    letterOpen:false, letterMode:"listen", letterBusy:false, letter:null, letterNotice:"",
+    writingCue:null, letterOpen:false, letterMode:"listen", letterBusy:false, letter:null, letterNotice:"",
     trendDate: null, promptIndex: 0, query: "", filter: "", causeFilter: "", favoritesOnly: false, limit: 21, range: null, period: "last7", moreTags: false,
     aiBusy: false, aiMsg: null, aiOpen: false },
   quest: { maxMinutes: 0, limit: 10, openForm: false, text: "", difficulty: "easy", minutes: "15", error: null, confirmId: null },
@@ -144,7 +144,7 @@ function updateDraftControls() {
   const action = document.getElementById("edit-selected");
   if (action && date === u.selected) action.textContent = calendarEditLabel(date);
   const hint = document.getElementById("journal-prompt");
-  if (hint) hint.hidden = !!u.text;
+  if (hint) hint.hidden = !!u.text || !!u.writingCue;
   // Typing updates the editor in place. Never offer an example over a draft.
   const example = DEMO && document.getElementById("demo-first-letter");
   if (example) {
@@ -308,8 +308,9 @@ function renderWeather() {
       </select></label>
     </div>
     <div class="writing-area">
-      <textarea id="mood-text" aria-label="写日记" maxlength="200" placeholder="${isToday ? "写下今天值得记住的一刻…" : "还记得那天发生了什么吗？"}" oninput="weatherTyping(this.value)">${esc(u.text)}</textarea>
-      <div id="journal-prompt" ${u.text ? "hidden" : ""}>${promptHtml()}</div>
+      ${writingCueHtml()}
+      <textarea id="mood-text" aria-label="写日记" ${u.writingCue ? 'aria-describedby="cue-question"' : ""} maxlength="200" placeholder="${isToday ? "写下今天值得记住的一刻…" : "还记得那天发生了什么吗？"}" oninput="weatherTyping(this.value)">${esc(u.text)}</textarea>
+      <div id="journal-prompt" ${u.text || u.writingCue ? "hidden" : ""}>${promptHtml()}</div>
       <div class="writing-footer">
         <span id="draft-status" class="tiny muted" role="status"></span>
         <button id="discard-draft" class="text-action" hidden onclick="discardDraft()"></button>

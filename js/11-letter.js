@@ -118,6 +118,7 @@ function clearLetter() {
 function showLetter() {
   const u = ui.weather;
   u.letterOpen = !u.letterOpen;
+  if (u.letterOpen) u.writingCue = null;
   if (!u.letterOpen) {
     if (u.letterBusy) cancelAi("weather");
     clearLetter();
@@ -184,12 +185,57 @@ function letterPanel() {
   </section>`;
 }
 
+// Keep the question out of the textarea, draft, saved entry and model input.
 function continueJournal() {
-  if (ui.weather.letterOpen) showLetter();
+  const u = ui.weather;
+  const letter = u.letter;
+  if (!u.letterOpen || !letter || letter.action) return;
+  const mode = u.letterMode;
+  const other = mode === "listen" ? "reframe" : "listen";
+  u.writingCue = {
+    source:letter.source, question:letter.question || letter.reply,
+    alternate:letter.source === "离线提示" ? localLetter(u.text.trim(),u.tag,other).reply : null,
+    mode
+  };
+  showLetter();
   const field = document.getElementById("mood-text");
-  field.focus();
-  field.scrollIntoView?.({block:"center"});
+  field.focus({preventScroll:true});
   field.setSelectionRange(field.value.length,field.value.length);
+  field.closest(".writing-area").scrollIntoView({block:"center"});
+}
+
+function writingCueHtml() {
+  const cue = ui.weather.writingCue;
+  if (!cue) return "";
+  return `<aside id="writing-cue" aria-label="回信里的问题">
+    <div class="cue-tools">
+      <span>${lifeIcon("envelope")}${esc(cue.source)}</span>
+      ${cue.alternate ? `<button type="button" class="text-action" id="cue-switch" onclick="switchWritingCue()">${cue.mode === "listen" ? "换个角度" : "听我说说"}</button>` : ""}
+      <button type="button" class="text-action" aria-label="收起问题" onclick="dismissWritingCue()">收起</button>
+    </div>
+    <p id="cue-question" aria-live="polite">${esc(cue.question)}</p>
+  </aside>`;
+}
+
+function switchWritingCue() {
+  const cue = ui.weather.writingCue;
+  if (!cue?.alternate) return;
+  [cue.question,cue.alternate] = [cue.alternate,cue.question];
+  cue.mode = cue.mode === "listen" ? "reframe" : "listen";
+  document.getElementById("cue-question").textContent = cue.question;
+  document.getElementById("cue-switch").textContent = cue.mode === "listen" ? "换个角度" : "听我说说";
+  document.getElementById("mood-text").focus({preventScroll:true});
+}
+
+function dismissWritingCue(refocus = true) {
+  ui.weather.writingCue = null;
+  document.getElementById("writing-cue")?.remove();
+  const field = document.getElementById("mood-text");
+  field.removeAttribute("aria-describedby");
+  if (refocus) {
+    updateDraftControls();
+    field.focus({preventScroll:true});
+  }
 }
 
 function keepLetterStep() {
