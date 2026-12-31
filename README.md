@@ -1,6 +1,6 @@
 # 晴雨匣 · Qingyu Box
 
-**[直接体验晴雨匣 v2.10.0](https://qingyu-box-demo-26.clearcanopy128.chatgpt.site)** · 手机和电脑都能打开，无需登录或下载。
+**[直接体验晴雨匣 v2.10.1](https://qingyu-box-demo-26.clearcanopy128.chatgpt.site)** · 手机和电脑都能打开，无需登录或下载。
 
 打开就能看到细雨落在湖面上。点横幅里的「日落」「细雨」「星夜」切换，右下角可暂停。
 
@@ -8,28 +8,31 @@
 
 在线和离线体验版均使用本地规则，不连接 AI 模型。刷新后恢复 13 条虚构日记，试写内容会清除。请勿在体验版中保存重要日记。
 
-**[下载晴雨匣 v2.10.0 Windows 个人版](https://github.com/Floatlive/qingyu-box/raw/refs/heads/main/downloads/QingyuBox-v2.10.0-Windows.zip)**
+**[下载晴雨匣 v2.10.1 Windows 个人版](https://github.com/Floatlive/qingyu-box/raw/refs/heads/main/downloads/QingyuBox-v2.10.1-Windows.zip)**
 
 完整解压至固定文件夹，双击「启动晴雨匣.cmd」。个人版可保存日记，接入模型需自行配置「AI 设置」。升级前先保存草稿，在旧版「备份」中导出 JSON。请保留原文件，确认新版能读到记录再整理。
 
-**[下载晴雨匣 v2.10.0 试玩包（ZIP）](https://github.com/Floatlive/qingyu-box/raw/refs/heads/main/demo/QingyuBox-Demo.zip)** · [单文件版（HTML）](https://github.com/Floatlive/qingyu-box/raw/refs/heads/main/demo/QingyuBox-Demo.html?download=1)
+**[下载晴雨匣 v2.10.1 试玩包（ZIP）](https://github.com/Floatlive/qingyu-box/raw/refs/heads/main/demo/QingyuBox-Demo.zip)** · [单文件版（HTML）](https://github.com/Floatlive/qingyu-box/raw/refs/heads/main/demo/QingyuBox-Demo.html?download=1)
 
 下载 ZIP 后解压，用 Edge 或 Chrome 打开 `QingyuBox-Demo.html` 即可离线体验。
 
-**Current application version: v2.10.0**
+**Current application version: v2.10.1**
 
 A local-first AI journal for recording feelings, organizing everyday life, and
 winding down before bed. It runs in desktop and mobile browsers, with a Simplified Chinese interface,
 adjustable display settings and local storage for personal records.
 
-## v2.10.0 · 湖畔手记
+## v2.10.1 · 晴雨来信
 
 ![晴雨匣桌面试玩版，灯塔下方是心情日记和近七天回顾](assets/screenshots/journal-desktop.png)
 
-[查看手机布局](assets/screenshots/journal-mobile.png) · [查看夜间布局](assets/screenshots/journal-night.png) · 截图均使用虚构日记。
+[日落暖杏](assets/screenshots/journal-sunset.png) · [星夜蓝紫](assets/screenshots/journal-stars.png) · [手机布局](assets/screenshots/journal-mobile.png) · [夜间布局](assets/screenshots/journal-night.png) · 截图均使用虚构日记。
 
+- **随风景换色**　细雨是湖蓝，日落是暖杏，星夜是蓝紫。亮色模式下也能看星夜。想保持固定颜色，可以在显示设置里选松绿、湖蓝或鸢尾紫。个人版保留原有的固定配色选择。
+- **随景写作**　在空白日记里点「日落」，再点「换一句」，会先轮换四个黄昏问题，再回到常规题库。细雨和星夜也各有四题。点「围绕它写」后，切景不会换掉已经固定的问题。共 26 个内置问题，体验版可填入例句并查看本地回信。
+- **随景冒险**　从试玩首页点「抽个冒险」会优先抽中当前风景对应的任务。比如星夜可以给五个随手画的点连线、取个星座名。冒险页照常从整个任务池抽取。内置任务共 46 个，两个入口共用每日一次的机会。
 - **页首湖景**　日记页可以原位切换三种风景。试玩版从细雨开始，个人版日间默认日落。未手选场景时，夜间可见星空，选择雨天或雷雨心情时会下雨。手选场景只在本次打开的页面生效，不修改心情或正文。
-- **灯塔与小动画**　浏览器标签和应用共用一枚灯塔图标。回信有小帆船，冒险有热气球，冷静页有雨，冷知识页有飞鸟，睡前有萤火。右下角的暂停键控制页面风景。切到后台、遮住页面或滚出视口时停止绘制。系统开启减少动态效果后，风景保持静止。
+- **纸船与像素小景**　应用和浏览器标签采用纸船与落日图标。回信可以看见码头信箱和帆船，冒险是热气球山谷，冷静页有雨中睡莲，新知页能看流星和望远镜，睡前有炊烟和萤火。右下角的暂停键控制页面风景。切到后台、遮住页面或滚出视口时停止绘制。系统开启减少动态效果后，风景保持静止。
 - **七日曲线**　点曲线上的日期查看那天的原文，也可以聚焦后按左右方向键。只连接相邻且已填写强度的日期。按 Ctrl K 或 ⌘ K 可从任意工具页跳到日记搜索框。
 
 - **围绕它写**　在空白日记下方选中问题，边看边写。点「换一句」会保留正文和选区。换心情、清空重写也能继续看题。点「收起」、打开心情回信、保存或切换编辑日期即可结束提示。问题不占用正文的 200 字额度，也不写入草稿、记录或备份。
@@ -68,7 +71,7 @@ Windows 用户用 `python tools/desktop.py` 在本地打包，解压 ZIP 后双�
 
 - **心情回信**　在日记里写一句话，选「听我说说」「换个角度」或「给我一步」。只在点「发送给 AI」后发送当前正文、手选心情与回信要求。AI 返回的行动从内置清单中选择，点「加入冒险任务池」才会保存。回信仅供当次阅读。
 - **模型接入**　支持提供 Chat Completions 的兼容服务，地址填至 `/v1`。也可填入本机 Ollama 地址和已安装的模型名。需自行运行模型或配置服务，并允许应用请求。没有模型时提供明确标注的离线写作提示。
-- **内容更新**　内置 14 个轮换写作问题、34 个冒险。「备份 → 选择内容包 → 确认添加内容」只接收小于等于 64 KB 的 JSON，不会覆盖个人日记。文件结构示例见 [首期内容包](tools/content-20261228.json)。新内容包需使用新日期编号，包含 1 至 30 个问题和 1 至 30 个冒险。问题最多 48 字，冒险最多 80 字，预计 1 至 15 分钟。
+- **内容更新**　v2.7.0 当时内置 14 个轮换写作问题、34 个冒险。「备份 → 选择内容包 → 确认添加内容」只接收小于等于 64 KB 的 JSON，不会覆盖个人日记。文件结构示例见 [首期内容包](tools/content-20261228.json)。新内容包需使用新日期编号，包含 1 至 30 个问题和 1 至 30 个冒险。问题最多 48 字，冒险最多 80 字，预计 1 至 15 分钟。
 
 ### 心情日记与回顾
 
@@ -147,7 +150,7 @@ Search all journal entries by text, date, tag or cause. Combine a review date ra
   records into existing data and keeps current reminder settings by default.
 - **Offline use:** core features work when opened directly from local files,
   without an account, installation, build step, or external CDN.
-- **Responsive interface:** all five views use two columns on wide screens and one column below 860px. The display dialog includes three accent palettes, larger body text and a system color mode.
+- **Responsive interface:** all five views use two columns on wide screens and one column below 860px. The display dialog includes a scene-linked palette, three fixed accent palettes, larger body text and a system color mode.
   The desktop package uses a local browser application window.
 
 ## Getting Started
@@ -208,7 +211,8 @@ index.html                  Application shell
 css/style.css               Responsive theme
 css/landscape.css           Day and night scene, layout and mood controls
 css/lakeside.css            Responsive lakeside journal and tool layouts
-assets/qingyu.svg           Lighthouse app icon and favicon
+assets/qingyu.svg           Paper boat app icon and favicon
+assets/qingyu.ico           Optional Windows shortcut icon
 assets/lakeside*.jpg        Local illustrations for the five daytime views
 assets/fluent/              Legacy weather and tool icons with license
 js/01-core.js               Mood definitions and helpers
@@ -221,6 +225,8 @@ js/05-journal.js            Per-day drafts and midnight handling
 js/06-icons.js              Local SVG icons and page introductions
 js/06-lake.js               Pixel artwork and moving water, rain, birds and stars
 js/06-scenes.js             Inline landscapes, shared clock and motion preferences
+js/06-inspiration.js        Scene prompts, sample entries and follow-up questions
+js/06-postcards.js          Five animated pixel-art scenes for journal and tools
 js/06-review.js             Date ranges, intensity trends and links to filtered entries
 js/06-render-weather.js     Shared UI state and mood journal
 js/07-render-quest.js        Daily adventures
@@ -268,7 +274,7 @@ Run `python tests/journal.py` for the personal edition and `python tests/demo.py
 for the packaged offline demo. Set `CHROMIUM_PATH` to use an existing Chrome
 or Chromium executable.
 
-The v2.10.0 demo checks cover all five views and both home-screen shortcuts at
+The v2.10.1 demo checks cover all five views and both home-screen shortcuts at
 nine simulated widths from 320 to 1920 CSS pixels. The offline flow exercises
 letters, tasks, writing, saving, in-place scene switching, reduced motion,
 keyboard search, the privacy cover, rewrites, favorites, breathing,

@@ -9,9 +9,9 @@ function lifeIcon(name, cls) {
     storm: '<path d="M5 15A3.5 3.5 0 0 1 6.8 8a5.5 5.5 0 0 1 10.6 1.4A2.8 2.8 0 0 1 19 15" fill="currentColor" fill-opacity=".12"/><path d="m12 12-3 5h4l-1 5 5-7h-4l1-3"/>',
     muggy: '<circle cx="12" cy="7" r="3" fill="currentColor" fill-opacity=".15"/><path d="M4 14c3-3 5 3 8 0s5 3 8 0M4 19c3-3 5 3 8 0s5 3 8 0"/>',
     fog: '<path d="M5 6h14M3 10h13m3 0h2M6 14h15M3 18h14"/><circle cx="19" cy="18" r="1" fill="currentColor" stroke="none"/>',
-    quest: '<path d="M12 21v-9M12 15C5 15 3 11 3 6c6 0 9 3 9 9Z" fill="currentColor" fill-opacity=".13"/><path d="M12 11c0-6 3-9 9-9 0 6-3 9-9 9Z" fill="currentColor" fill-opacity=".24"/><path d="M8 21h8"/>',
-    cooler: '<path d="M4 9h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5Zm12 1h2a3 3 0 0 1 0 6h-2" fill="currentColor" fill-opacity=".12"/><path d="M7 3v2m5-3v3M3 22h16"/>',
-    trivia: '<path d="M12 6C9 4 6 4 3 5v15c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Z" fill="currentColor" fill-opacity=".1"/><path d="M12 6v15M6 9l3 1m6 0 3-1M6 13l3 1m6 0 3-1"/>',
+    quest: '<path d="M9 16C7 14 4 11 4 8a8 7 0 0 1 16 0c0 3-3 6-5 8Z" fill="currentColor" fill-opacity=".08"/><path d="M12 1Q6 8 11 16m1-15q6 7 1 15M10 19h4v3h-4z"/>',
+    cooler: '<path d="M12 18C5 18 2 14 2 8c3 0 6 2 7 4m6 0c1-2 4-4 7-4q0 10-10 10Z" fill="currentColor" fill-opacity=".09"/><path d="M12 18Q5 11 12 3q7 8 0 15ZM6 21h12"/>',
+    trivia: '<path d="m4 10 13-7 3 7-14 5Z" fill="currentColor" fill-opacity=".1"/><path d="m16 2 5 9M4 12l-2 1 1 3 2-1m7-2-5 8m5-8 5 8m-5-8v7"/>',
     alarm: '<path d="M20.5 14A8.5 8.5 0 0 1 10 3.5 8.5 8.5 0 1 0 20.5 14Z" fill="currentColor" fill-opacity=".16"/><path d="M18 2v4m-2-2h4"/>',
     heart: '<path d="M20.8 5.6c-2-2.2-5.2-2-7.2.2L12 7.5l-1.6-1.7C8.4 3.6 5.2 3.4 3.2 5.6c-2 2.2-1.4 5.3.6 7.3L12 21l8.2-8.1c2-2 2.6-5.1.6-7.3Z" fill="currentColor" fill-opacity=".12"/>',
     note: '<rect x="5" y="3" width="15" height="19" rx="3" fill="currentColor" fill-opacity=".1"/><path d="M9 3v19M3 7h4m-4 5h4m-4 5h4m6-9h4m-4 4h4m-4 4h2"/>',
@@ -26,9 +26,9 @@ function lifeIcon(name, cls) {
 
 function pageIntro(name) {
   const pages = {
-    quest: { label: "生活冒险", title: "今天试点新鲜的", text: "抽一件能做到的小事。" },
-    cooler: { label: "冷静一下", title: "先缓一缓，再说", text: "写下原话，换个说法。" },
-    trivia: { label: "每日新知", title: "今天发现了什么？", text: "查一查，或随机翻一条。" },
+    quest: '<path d="M9 16C7 14 4 11 4 8a8 7 0 0 1 16 0c0 3-3 6-5 8Z" fill="currentColor" fill-opacity=".08"/><path d="M12 1Q6 8 11 16m1-15q6 7 1 15M10 19h4v3h-4z"/>',
+    cooler: '<path d="M12 18C5 18 2 14 2 8c3 0 6 2 7 4m6 0c1-2 4-4 7-4q0 10-10 10Z" fill="currentColor" fill-opacity=".09"/><path d="M12 18Q5 11 12 3q7 8 0 15ZM6 21h12"/>',
+    trivia: '<path d="m4 10 13-7 3 7-14 5Z" fill="currentColor" fill-opacity=".1"/><path d="m16 2 5 9M4 12l-2 1 1 3 2-1m7-2-5 8m5-8 5 8m-5-8v7"/>',
     alarm: { label: "睡前时光", title: "把今天轻轻放下", text: "给明天留点期待。" },
   };
   const page = pages[name];
@@ -38,9 +38,9 @@ function pageIntro(name) {
 // The decorative horizon shares the selected mood, never the text of a journal.
 function coastline(sky) {
   const feature = {
-    quest: '<div class="balloon"><i></i></div><div class="balloon distant"><i></i></div>',
-    cooler: '<i class="sail"></i><i class="sail distant"></i>',
-    trivia: '<i class="plane"></i><i class="trail"></i>',
+    quest: '<path d="M9 16C7 14 4 11 4 8a8 7 0 0 1 16 0c0 3-3 6-5 8Z" fill="currentColor" fill-opacity=".08"/><path d="M12 1Q6 8 11 16m1-15q6 7 1 15M10 19h4v3h-4z"/>',
+    cooler: '<path d="M12 18C5 18 2 14 2 8c3 0 6 2 7 4m6 0c1-2 4-4 7-4q0 10-10 10Z" fill="currentColor" fill-opacity=".09"/><path d="M12 18Q5 11 12 3q7 8 0 15ZM6 21h12"/>',
+    trivia: '<path d="m4 10 13-7 3 7-14 5Z" fill="currentColor" fill-opacity=".1"/><path d="m16 2 5 9M4 12l-2 1 1 3 2-1m7-2-5 8m5-8 5 8m-5-8v7"/>',
     alarm: '<div class="cabin"><i></i></div><i class="pine"></i><i class="pine twin"></i>'
   }[sky] || '<div class="beacon"><i></i><b></b></div><i class="pine"></i><i class="pine twin"></i><i class="sail"></i>';
   return `<div class="coast" data-sky="${sky}" aria-hidden="true">
@@ -56,24 +56,17 @@ function coastline(sky) {
     </button>`;
 }
 
-// Six related weather controls with distinct silhouettes and expressions.
+// 用统一的线宽、云形和暖色太阳画出六种不同的天气。标签承担具体情绪含义。
 function moodIcon(id) {
-  const cloud = '<path d="M15 40C2 40 2 22 14 22C18 8 38 8 41 23C53 22 55 40 42 40Z" fill="currentColor"/>';
-  const eyes = '<path d="M22 27v2m11-2v2" stroke-width="2.7"/>';
-  const face = inner => `<g stroke="#293e48" stroke-width="1.85" fill="none" stroke-linecap="round">${inner}</g>`;
+  const cloud = '<path d="M10 31a7 7 0 1 1 1-14 10 10 0 0 1 19 1 6.5 6.5 0 0 1 0 13Z" fill="var(--cloud,#d7e4ef)" stroke="var(--edge,#557698)"/>';
+  const sun = '<circle cx="20" cy="20" r="10" fill="#ffd581" stroke="#cf7828"/>';
   const shapes = {
-    sunny: '<path d="M28 3v4m0 42v4M3 28h4m42 0h4M10 10l3 3m30 30 3 3m0-36-3 3M13 43l-3 3" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/><circle cx="28" cy="28" r="17.5" fill="currentColor"/>' +
-      face('<path d="M20 26q2-4 5 0m6 0q2-4 5 0m-13 6q5 7 10 0"/>'),
-    cloudy: '<circle cx="39" cy="17" r="12" fill="#f5b951"/>' + cloud +
-      face('<path d="M18 28q3 3 6 0m7 0q3 3 6 0m-12 5q3 2 5 0"/>'),
-    overcast: cloud + face('<path d="M19 29l5-1m7 0 5 1m-11 5q3-3 6 0"/>'),
-    rain: cloud + face(eyes+'<path d="M25 34q3-3 6 0"/>') +
-      '<path d="M18 44l-2 5m12-5-2 5m12-5-2 5" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>',
-    storm: cloud + face(eyes+'<path d="M18 23l6 3m7 0 6-3m-12 11q3-4 6 0"/>') +
-      '<path d="M26 37h9l-6 7h5L21 55l4-9h-5z" fill="#ffbd36"/>',
-    muggy: '<circle cx="27" cy="28" r="18.5" fill="currentColor"/>' +
-      face('<path d="M17 25q4 4 6-2m8 0q2 6 6 2M19 29v1m15-1v1m-13 6q2-4 4-1t4 0 4 0"/>') +
-      '<path d="M44 9q-11 14 0 15Q54 23 44 9" fill="#62b6d8" stroke="var(--card)" stroke-width="1.5"/>'
+    sunny: sun+'<path stroke="#cf7828" d="M20 2v4m0 28v4M2 20h4m28 0h4M7 7l3 3m20 20 3 3m0-26-3 3M10 30l-3 3"/>',
+    cloudy:'<circle cx="27" cy="13" r="9" fill="#ffd07e" stroke="#c17828"/><g transform="translate(0 6) scale(.87)" style="--cloud:#bde6dd;--edge:#41877d">'+cloud+'</g>',
+    overcast:'<g transform="translate(7 -1) scale(.83)" style="--cloud:#9caec3;--edge:#566783">'+cloud+'</g><g transform="translate(0 8) scale(.83)">'+cloud+'</g>',
+    rain:'<g transform="translate(1 -3) scale(.94)" style="--cloud:#bcddfa;--edge:#397ab1">'+cloud+'</g><path d="m13 30-2 5m10-5-2 6m10-6-2 5" stroke="#4389c8"/>',
+    storm:'<g transform="translate(1 -3) scale(.94)" style="--cloud:#ffb19e;--edge:#b45442">'+cloud+'</g><path d="m21 19-6 10h6l-2 9 10-14h-6l3-5Z" fill="#ffda83" stroke="#b9672b"/>',
+    muggy:'<path d="M5 14h18a5 5 0 1 0-5-5M3 21h29a5 5 0 1 0-4-8M7 28h16a4 4 0 1 1-4 5" stroke="#9980c8" stroke-width="2.8"/>'
   };
-  return `<svg class="mood-art art-${id}" viewBox="0 0 56 56" aria-hidden="true" focusable="false">${shapes[id]}</svg>`;
+  return `<svg class="mood-art" viewBox="0 0 40 40" fill="none" stroke-width="2.2" aria-hidden="true">${shapes[id] || cloud}</svg>`;
 }

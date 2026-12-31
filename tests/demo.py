@@ -39,6 +39,19 @@ with sync_playwright() as pw:
     assert not moving(sky)
     page.emulate_media(reduced_motion="no-preference")
     assert moving(sky)
+    colors, prompts = set(), set()
+    for key in ["sunset", "stars", "rain"]:
+        page.click(f'[data-lake="{key}"]')
+        assert page.locator("html").get_attribute("data-tone") == key
+        prompts.add(page.inner_text("#journal-prompt > span"))
+        page.wait_for_timeout(240)
+        colors.add(page.locator("#demo-first-letter").evaluate("el=>getComputedStyle(el).backgroundColor"))
+    assert len(colors) == len(prompts) == 3
+    page.click("#pin-prompt")
+    pinned = page.inner_text("#cue-question")
+    page.click('[data-lake="stars"]')
+    assert page.inner_text("#cue-question") == pinned
+    page.click('[data-lake="rain"]')
     page.fill("#mood-text", "窗外的风")
     assert page.locator("#lake-panel,#lake-open").count() == 0
     assert page.locator('[data-lake="rain"]').get_attribute("aria-pressed") == "true"
@@ -80,12 +93,15 @@ with sync_playwright() as pw:
     page.emulate_media(reduced_motion="reduce")
     page.reload()
     assert page.locator("html").get_attribute("data-scenery") == "pixel"
-    print("灯塔图标、动态页首、四张像素风景、遮挡和停止动效通过")
+    print("纸船图标、场景配色、固定问题、四张工具明信片、遮挡和停止动效通过")
 
     sizes = [(320, 740), (375, 768), (390, 844), (768, 1024), (860, 820),
              (1024, 768), (1280, 800), (1440, 900), (1920, 1080)]
     for width, height in sizes:
         page.set_viewport_size({"width": width, "height": height})
+        if 860 <= width <= 1100:
+            assert page.locator(".shelf button").evaluate_all(
+                "els=>els.every(el=>el.scrollWidth<=el.clientWidth && el.offsetHeight<60)")
         for selector in ["#demo-first-letter", "#demo-quest"]:
             # 同时检查按钮上下边界及中心点击位置，防止手机固定导航挡住入口。
             assert page.locator(selector).evaluate("""el => {

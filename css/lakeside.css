@@ -379,3 +379,69 @@ dialog{overscroll-behavior:contain}
   #app .journal-intro,.night #app .journal-intro{gap:4px;padding-block:8px}
   #app .lake-actions button{height:32px}
 }
+
+/* 主色只跟随可见场景。低饱和底色与深色文字、按钮分开取值。 */
+:root[data-palette=scene]{
+  --hue:#266c98;--on-tint:#205779;--wash:#e2f0fa;--tint:#f4f8fc;
+  --night-accent:#8fcdf3;--night-wash:#20394a;
+}
+:root[data-palette=scene][data-tone=sunset]{
+  --hue:#a65029;--on-tint:#88421f;--wash:#ffe7d1;--tint:#fff9f3;
+  --night-accent:#ffbf86;--night-wash:#493126;
+}
+:root[data-palette=scene][data-tone=stars]{
+  --hue:#6058aa;--on-tint:#4c458c;--wash:#ebe8ff;--tint:#f7f7ff;
+  --night-accent:#bcb7ff;--night-wash:#343056;
+}
+:root[data-palette=scene]:not(.night){
+  --paper:var(--tint);--rail:#fff;--card:#fff;
+  --accent:var(--hue);--accent-2:var(--on-tint);--grad:var(--hue);--card-2:var(--wash);
+  --line:color-mix(in srgb,var(--hue) 10%,#f4f4f4);
+  --line-soft:color-mix(in srgb,var(--hue) 6%,white);
+  --ink:color-mix(in srgb,var(--hue) 28%,#131821);
+  --ink-soft:color-mix(in srgb,var(--hue) 24%,#3b4049);
+  --muted:color-mix(in srgb,var(--hue) 20%,#646872)
+}
+:root.night[data-palette=scene]{
+  --grad:var(--hue);--accent:var(--night-accent);--accent-2:var(--night-accent);--card-2:var(--night-wash)
+}
+#display-form .palettes{grid-template-columns:1fr 1fr;grid-auto-flow:row}
+#display-form [value=scene]+span i{background:conic-gradient(#73b3dc 33%,#ffbf86 33% 66%,#9993de 66%)}
+:root:not(.night) #app .lake-actions{background:#ffffffdf;box-shadow:0 1px 3px #19273817;color:var(--ink-soft)}
+:root:not(.night) #app .lake-actions button:hover{background:var(--card-2)}
+:root:not(.night) #app .lake-actions button[aria-pressed=true]{background:var(--grad);color:white}
+:root:not(.night) #app .lake-actions button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+#app .lake-actions{border-radius:14px}
+#app .lake-actions button{border-radius:10px}
+#app .week-trend .bar-slot i:not(.unmeasured){opacity:1}
+#app .week-trend .trend-day[aria-pressed=true]::before{background:var(--card-2)}
+#app .week-trend .trend-day[aria-pressed=true] b{color:var(--accent-2)}
+#app .journal-intro .intro-label{color:var(--ink-soft)}
+:root:not(.night) #app .stat-card .period button[aria-pressed=true]{color:var(--accent-2);box-shadow:0 1px 3px #15223820}
+:root:not(.night) #app .recent-days button[aria-pressed=true]{background:var(--card-2);color:var(--accent-2)}
+:root:not(.night) #app .recent-days button[aria-pressed=true] *{color:var(--accent-2)}
+:root:not(.night) #app .recent-days button[aria-pressed=true]::after{background:var(--accent)!important}
+#app .brand .name{letter-spacing:0;font-weight:600}
+#app .mood-common .mood-art{width:36px;height:36px;stroke-linecap:round;stroke-linejoin:round}
+#app .mood-common .chip[data-mood]{gap:8px}
+@media(max-width:859px){
+  #app .mood-common .mood-art{width:30px;height:30px}
+  #app .mood-common .chip[data-mood]{gap:4px}
+}
+@media(prefers-reduced-motion:no-preference){
+  #app .btn,#app .recent-days button,#app .tab{transition:background-color .18s,color .18s,border-color .18s}
+  #app .trend-curve{transition:color .18s ease-out}
+}
+
+/* 中等宽度时侧栏仍能放下四字标签，写作栏中的问题单独占一行。 */
+@media(min-width:860px) and (max-width:1100px){
+  #app .topbar{padding:16px 6px 12px}
+  #app .brand{padding:0 0 16px}
+  #app .shelf{margin:12px 0;padding:12px 0}
+  #app .shelf button,#app #tabbar .tab{padding:4px 0;white-space:nowrap;font-size:.8125rem}
+  #app .shelf svg,#app .tab .glyph{width:20px;height:20px;margin:0 0 4px}
+}
+@media(min-width:860px) and (max-width:1199px){
+  #app #journal-prompt>span{flex-basis:100%;padding-top:4px}
+  #app #journal-prompt{justify-content:space-between;row-gap:0}
+}

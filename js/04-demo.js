@@ -50,7 +50,7 @@ function journalStorage() {
 // 试玩快捷入口与冒险页共用每日任务，返回后不重复抽取。
 function tryDemoQuest() {
   if (!DEMO) return;
-  if (!state.questLogs.some(q => q.date === todayKey())) doDraw();
+  if (!state.questLogs.some(q => q.date === todayKey())) doDraw(journalScene(journalSky()));
   switchTab("quest");
 }
 

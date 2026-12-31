@@ -89,8 +89,8 @@ function persistMoods(moods, reset, savedDate = null, removed = null) {
   return true;
 }
 
-function doDraw() {
-  const result = drawQuest(state, new Date(), Math.random, ui.quest.maxMinutes);
+function doDraw(scene = null) {
+  const result = drawQuest(state, new Date(), Math.random, ui.quest.maxMinutes, scene);
   state = result.data;
   questNote = result.note;
   if (!commit()) { questNote = ""; renderQuest(); }

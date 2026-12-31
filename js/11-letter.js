@@ -73,6 +73,11 @@ const LETTER_TOPICS = [
     "这么多事里面，哪一件最占心思？", "假如今天只推进一件事，哪件会让明天轻松一点？", "focus", "pause"]
 ];
 function offlineCue(text, mood) {
+  // 仅完整匹配体验例句，用户改写后仍按原本的关键词规则处理。
+  for (const group of Object.values(SCENE_PROMPTS)) {
+    const sample=group.find(row=>row[1]===text && row[2]===mood);
+    if(sample) return sample.slice(5);
+  }
   const detail = text.replace(/(?:没有|没|并未|并没有|不会)忘词|(?:没有|并未)临时取消/g, "");
   const topic = LETTER_TOPICS.find(([moods, cue])=>moods.includes(mood) && cue.test(detail));
   return topic?.slice(2);

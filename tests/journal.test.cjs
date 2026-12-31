@@ -832,7 +832,7 @@ test('no input, offline mode and demo never send a journal to AI',async()=>{
 test('writing prompts advance across midnight and cycle without repeating',()=>{
   const run=app();
   assert.equal(run("WRITING_PROMPTS.length"),14);
-  assert.equal(run("BUILTIN_QUESTS.length"),34);
+  assert.equal(run("BUILTIN_QUESTS.length"),46);
   assert.equal(run("new Set(Array.from({length:14},(_,i)=>writingPrompt(addDays('2026-12-28',i),0)[0])).size"),14);
   assert.equal(run("writingPrompt('2026-12-31',1)[0]"),run("writingPrompt('2027-01-01',0)[0]"));
 });
@@ -1200,4 +1200,46 @@ test("七日心情曲线在缺失记录或未填强度处断开",()=>{
   run('state.moods.splice(4,1)');
   assert.equal(path().split("C").length-1,1);
   assert.doesNotMatch(path(),/NaN|undefined/);
+});
+
+test("场景选择与主题联动，不写入日记正文",()=>{
+  const run=app(new Map(),true);
+  run('document.documentElement.dataset={};weatherTyping("灯光");syncSceneTone()');
+  assert.equal(run("document.documentElement.dataset.tone"),"rain");
+  for(const key of ["sunset","rain","stars"]) {
+    run('ui.weather.lakeScene="'+key+'";syncSceneTone()');
+    assert.equal(run("document.documentElement.dataset.tone"),key);
+    assert.equal(run("ui.weather.text"),"灯光");
+  }
+});
+
+test("三组随景示例各有四题、两种追问和两件不同的行动",()=>{
+  const run=app(new Map(),true);
+  const seen=new Set();
+  for (const key of ["rain","sunset","stars"]) {
+    run('ui.weather.lakeScene="'+key+'"');
+    for(let i=0;i<4;i++){
+      const [q,text,tag,,,listen,reframe,action,other]=run('ui.weather.promptIndex='+i+';currentWritingPrompt()');
+      const args=JSON.stringify(text)+','+JSON.stringify(tag);
+      assert.ok(!seen.has(q) && q.length<=48 && text.length<=200);
+      seen.add(q);
+      assert.equal(run('localLetter('+args+',"listen").reply'),listen);
+      assert.equal(run('localLetter('+args+',"reframe").reply'),reframe);
+      assert.notEqual(listen,reframe);
+      assert.notEqual(action,other);
+      for(const item of [action,other]) assert.ok(run('LETTER_STEPS["'+item+'"]'));
+    }
+    assert.equal(run('ui.weather.promptIndex=4;currentWritingPrompt()[0]'),run("writingPrompt(todayKey(),0)[0]"));
+  }
+  assert.equal(seen.size,12);
+});
+
+test("试玩捷径按当前风景抽短任务，仍然遵守每天一次",()=>{
+  for(const key of ["rain","sunset","stars"]){
+    const run=app(new Map(),true);
+    run('ui.weather.lakeScene="'+key+'";switchTab=()=>{};tryDemoQuest()');
+    assert.equal(run('BUILTIN_QUESTS.find(q=>q.id===state.questLogs[0].questId).scene'),key);
+    assert.ok(run('state.questLogs[0].minutes<=5'));
+    assert.equal(run('ui.weather.lakeScene="rain";tryDemoQuest();state.questLogs.length'),4);
+  }
 });

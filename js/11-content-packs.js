@@ -35,7 +35,7 @@ function writingPrompt(date, offset) {
 function newContent(raw, packs) {
   const pack = validatePack(raw);
   if (packs.some(p=>p.id===pack.id)) throw Error("这个内容包已添加。");
-  const prompts = new Set(WRITING_PROMPTS.map(p=>p[0]).concat(packs.flatMap(p=>p.prompts)));
+  const prompts = new Set(WRITING_PROMPTS.concat(Object.values(SCENE_PROMPTS).flat()).map(p=>p[0]).concat(packs.flatMap(p=>p.prompts)));
   const quests = new Set(BUILTIN_QUESTS.map(q=>q.text).concat(packs.flatMap(p=>p.quests.map(q=>q.text))));
   pack.prompts = pack.prompts.filter(t=>!prompts.has(t) && prompts.add(t));
   pack.quests = pack.quests.filter(q=>!quests.has(q.text) && quests.add(q.text));
@@ -57,7 +57,7 @@ function initContentPacks() {
   const status = document.getElementById("pack-status");
   const confirm = document.getElementById("pack-install");
   const totals = () => document.getElementById("pack-count").textContent =
-    `${WRITING_PROMPTS.length+contentPacks.reduce((n,p)=>n+p.prompts.length,0)} 个写作问题 · ${BUILTIN_QUESTS.length+extraQuests().length} 个冒险。内容包单独保存在本机，请保留原文件。`;
+    `${WRITING_PROMPTS.length+Object.values(SCENE_PROMPTS).flat().length+contentPacks.reduce((n,p)=>n+p.prompts.length,0)} 个写作问题 · ${BUILTIN_QUESTS.length+extraQuests().length} 个冒险。内容包单独保存在本机，请保留原文件。`;
   let candidate = null, sequence = 0;
   function reset() { sequence++; candidate=null; confirm.hidden=true; status.textContent=""; }
   document.getElementById("data-modal").addEventListener("close", reset);

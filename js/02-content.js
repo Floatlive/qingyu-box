@@ -40,6 +40,18 @@ const BUILTIN_QUESTS = [
   { id: "q32", text: "在纸上用五个圆圈画出五种不同的表情", difficulty: "easy", minutes: 5 },
   { id: "q33", text: "选一个熟悉的角落，换个高度看看它", difficulty: "easy", minutes: 2 },
   { id: "q34", text: "写下两件想尝试的小事，用抛硬币选出先做的那件", difficulty: "easy", minutes: 3 },
+  { id: "q35", scene: "rain", text: "在手心画一条从家到湖边的路线，给中途的一站取个名字", difficulty: "easy", minutes: 1 },
+  { id: "q36", scene: "rain", text: "挑一个窗外的声音，数数它在一分钟内出现了几次", difficulty: "easy", minutes: 1 },
+  { id: "q37", scene: "rain", text: "把今天的一次等待写成两句话，一句写当时，一句写现在", difficulty: "easy", minutes: 2 },
+  { id: "q38", scene: "rain", text: "给刚刚帮过你的人写一张十个字以内的感谢卡，可以不送出", difficulty: "easy", minutes: 3 },
+  { id: "q39", scene: "sunset", text: "找出房间里最像落日的三种颜色，按深浅排好", difficulty: "easy", minutes: 2 },
+  { id: "q40", scene: "sunset", text: "挑一张黄昏的照片，在纸上画出它的天际线", difficulty: "easy", minutes: 3 },
+  { id: "q41", scene: "sunset", text: "给今天的自己写一句收工广播，念给自己听", difficulty: "easy", minutes: 1 },
+  { id: "q42", scene: "sunset", text: "折一艘纸船，在船底写下今天想带走的一个瞬间", difficulty: "easy", minutes: 5 },
+  { id: "q43", scene: "stars", text: "随手点下五个小点，连成一个新星座，给它取名", difficulty: "easy", minutes: 2 },
+  { id: "q44", scene: "stars", text: "在明天第一件会用到的东西旁边留个小惊喜", difficulty: "easy", minutes: 2 },
+  { id: "q45", scene: "stars", text: "给今天起一个电影名，写下一行片尾鸣谢", difficulty: "easy", minutes: 2 },
+  { id: "q46", scene: "stars", text: "写下明天醒来再想的一件事，把写了字的那面朝下放好", difficulty: "easy", minutes: 1 },
 ];
 
 function difficultyLabel(d) {
@@ -55,7 +67,7 @@ function statusLabel(s) {
 }
 
 // 每天抽取一次。仅在所选时长内的任务都已完成过时允许重复。
-function drawQuest(data, now, rand, maxMinutes = 0) {
+function drawQuest(data, now, rand, maxMinutes = 0, scene = null) {
   now = now || new Date();
   rand = rand || Math.random;
   const t = todayKey(now);
@@ -76,7 +88,9 @@ function drawQuest(data, now, rand, maxMinutes = 0) {
   }
   const all = BUILTIN_QUESTS.concat(extraQuests(),data.customQuests).filter(q => !maxMinutes || q.minutes <= maxMinutes);
   const pool = all.filter((q) => !blocked.has(q.id));
-  const source = pool.length > 0 ? pool : all;
+  // 试玩首页优先匹配当前风景，常规盲盒仍从整个任务池抽取。
+  const matching = scene ? pool.filter(q => q.scene === scene) : [];
+  const source = matching.length ? matching : pool.length ? pool : all;
   if (source.length === 0) return { data, note: "还没有任务。先添加一条自己的。" };
   const pick = source[Math.floor(rand() * source.length)];
   const log = {

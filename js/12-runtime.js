@@ -103,7 +103,6 @@ function switchTab(tab) {
 function applyTheme(dark) {
   const button = document.getElementById("theme-btn");
   document.documentElement.classList.toggle("night", dark);
-  document.querySelector('meta[name="theme-color"]').content = dark ? "#101c21" : "#f5f6f3";
   button.setAttribute("aria-pressed", String(dark));
   button.title = dark ? "切换到日间模式" : "切换到夜间模式";
   button.innerHTML = lifeIcon(dark ? "sunny" : "alarm");
@@ -135,6 +134,9 @@ function initDisplay() {
     document.documentElement.dataset.reading = fields.reading.value;
     document.documentElement.dataset.scenery = fields.scenery.value;
     document.documentElement.dataset.motion = fields.motion.value;
+    syncSceneTone();
+    const prompts = document.getElementById("journal-prompt");
+    if (prompts && DEMO && !ui.weather.lakeScene) prompts.innerHTML = promptHtml();
     for (const btn of document.querySelectorAll(".scene-toggle")) {
       btn.setAttribute("aria-pressed",String(fields.motion.value === "still"));
     }

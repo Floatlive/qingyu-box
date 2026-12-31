@@ -267,6 +267,7 @@ function renderWeather() {
   const trimmed = u.text.trim();
 
 
+  syncSceneTone();
   let html = journalIntro();
 
   if (isToday && hasRainStreak(state.moods)) {
@@ -556,8 +557,8 @@ const WRITING_PROMPTS = [
 ];
 
 function promptQuestion() {
-  const { editDate, promptIndex } = ui.weather;
-  const [question] = writingPrompt(editDate, promptIndex);
+  const { editDate } = ui.weather;
+  const [question] = currentWritingPrompt();
   return editDate === todayKey() ? question : question.replace("今天", "那天");
 }
 function promptHtml() {
@@ -586,7 +587,7 @@ function nextPrompt() {
 function tryExample() {
   const u = ui.weather;
   if (!DEMO || u.text || u.writingCue) return;
-  const [, text, tag, cause, intensity] = writingPrompt(u.editDate,u.promptIndex);
+  const [, text, tag, cause, intensity] = currentWritingPrompt();
   u.tag = u.tag || tag;
   u.cause = u.cause || cause;
   u.intensity = u.intensity || intensity;
