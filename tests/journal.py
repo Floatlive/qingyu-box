@@ -1,8 +1,8 @@
 from playwright.sync_api import sync_playwright
 from pathlib import Path
-import sys,shutil
+import os,sys,shutil
 with sync_playwright() as pw:
-    browser=pw.chromium.launch(executable_path=shutil.which('chromium'),args=['--no-sandbox'])
+    browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH') or shutil.which('chromium'),args=['--no-sandbox'])
     page=browser.new_page()
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
@@ -22,6 +22,28 @@ with sync_playwright() as pw:
     page.reload()
     assert page.locator('html').get_attribute('data-palette') == 'iris'
     assert page.locator('html').get_attribute('data-reading') == 'large'
+    for width in [320,390,768,860,1280]:
+        page.set_viewport_size({'width':width,'height':820})
+        initial=page.inner_text('#journal-prompt > span')
+        page.click('#pin-prompt')
+        assert page.inner_text('#cue-question') == initial
+        assert page.locator('#mood-text:focus').count() == 1
+        page.fill('#mood-text','今天听见了雨声')
+        page.locator('#mood-text').evaluate('e=>e.setSelectionRange(2,4)')
+        page.click('#cue-switch')
+        assert page.inner_text('#cue-question') != initial
+        assert page.locator('#mood-text:focus').evaluate('e=>[e.selectionStart,e.selectionEnd]') == [2,4]
+        assert page.input_value('#mood-text') == '今天听见了雨声'
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),width
+        page.fill('#mood-text','')
+        page.click('[aria-label="收起问题"]')
+        assert page.locator('#journal-prompt').is_visible()
+    print('Writing prompts and text selection at 5 widths OK')
+    page.fill('#mood-text','\n窗外的雨')
+    page.click('.mood-common .chip:first-child')
+    assert page.input_value('#mood-text')=='\n窗外的雨', '选心情后丢失了正文开头的换行'
+    page.fill('#mood-text','')
+    page.click('.mood-common .chip:first-child')
     page.click('.tab[data-tab=alarm]')
     page.click('#sleep-reminders summary')
     page.click('#pattern-draft-weekdays')
@@ -111,7 +133,8 @@ with sync_playwright() as pw:
     page.evaluate('finish()')
     page.wait_for_function('!ui.weather.aiBusy')
     assert page.evaluate('ui.weather.tag')=='sunny'
-    page.evaluate("Storage.prototype.setItem=()=>{throw Error('full')}")
+    # 避免 evaluate 把赋值表达式返回的函数当场执行，等用户点保存时再模拟写入失败。
+    page.evaluate("() => { Storage.prototype.setItem=()=>{throw Error('full')} }")
     page.click('#mood-submit')
     assert '写入失败' in page.inner_text('#toast') and page.evaluate('state.moods.length')==28
     assert not errors,errors

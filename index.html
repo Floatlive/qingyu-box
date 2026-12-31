@@ -3,18 +3,24 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="theme-color" content="#fffefa" />
+<meta name="theme-color" content="#f5f6f3" />
 <title>晴雨匣</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%2211%22%20fill%3D%22%23175f53%22%20stroke%3D%22none%22%2F%3E%3Ccircle%20cx%3D%2214.8%22%20cy%3D%228.3%22%20r%3D%223.35%22%20fill%3D%22%23ffca73%22%20stroke%3D%22none%22%2F%3E%3Cpath%20d%3D%22M4%2013q3-3%208%200t8%200M6%2016.5q2-2%206%200t6%200%22%20stroke%3D%22%23fff9e9%22%20stroke-width%3D%221.45%22%2F%3E%3C%2Fsvg%3E" />
-<link rel="stylesheet" href="css/style.css?v=2.9.1" />
-<link rel="stylesheet" href="css/landscape.css?v=2.9.1" />
+<link rel="icon" type="image/svg+xml" href="assets/qingyu.svg" />
+<link rel="stylesheet" href="css/style.css?v=2.10.0" />
+<link rel="stylesheet" href="css/landscape.css?v=2.10.0" />
+<link rel="stylesheet" href="css/lakeside.css?v=2.10.0" />
 </head>
 <body>
 <div id="app">
+  <a class="skip-main" href="#main">跳到正文</a>
   <header class="topbar">
     <div class="brand">
-      <span class="name"><span id="brand-icon" aria-hidden="true"></span>晴雨匣</span><span class="demo-line">体验版</span>
+      <span class="name" translate="no"><span id="brand-icon" aria-hidden="true"><img class="life-icon" alt="" width="36" height="36" src="assets/qingyu.svg"></span>晴雨匣</span><span class="demo-line">体验版</span>
     </div>
+    <button id="find-journal" type="button" aria-keyshortcuts="Control+k Meta+k">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      搜索日记<kbd aria-hidden="true">Ctrl K</kbd>
+    </button>
     <nav id="tabbar" aria-label="生活工具">
       <button class="tab" data-tab="weather" type="button"><span class="glyph" id="nav-glyph-weather"></span><span class="compact">心情</span><span class="wide">心情日记</span></button>
       <button class="tab" data-tab="quest" type="button"><span class="glyph" id="nav-glyph-quest"></span><span class="compact">冒险</span><span class="wide">生活冒险</span></button>
@@ -37,7 +43,7 @@
     </div>
   </header>
 
-  <main>
+  <main id="main" tabindex="-1">
     <section class="view" data-view="weather" id="view-weather"></section>
     <section class="view" data-view="quest" id="view-quest"></section>
     <section class="view" data-view="cooler" id="view-cooler"></section>
@@ -72,6 +78,20 @@
         <label><input type="radio" name="reading" value="large"><span>大字</span></label>
       </div>
     </fieldset>
+    <fieldset>
+      <legend>日间日记风景</legend>
+      <div class="display-options">
+        <label><input type="radio" name="scenery" value="pixel"><span>像素湖景</span></label>
+        <label><input type="radio" name="scenery" value="watercolor"><span>手绘插画</span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>页面风景动效</legend>
+      <div class="display-options">
+        <label><input type="radio" name="motion" value="auto"><span>跟随系统</span></label>
+        <label><input type="radio" name="motion" value="still"><span>静止</span></label>
+      </div>
+    </fieldset>
     <p id="display-save" class="small muted">更改即时生效，仅保存在当前浏览器。</p>
     <button class="btn primary block" id="display-close">完成</button>
   </form>
@@ -80,7 +100,7 @@
 <!-- 数据导入导出 -->
 <dialog class="modal" id="data-modal" aria-labelledby="backup-title">
     <h3 id="backup-title">数据备份</h3>
-    <p class="tiny muted">晴雨匣 v2.9.1</p>
+    <p class="tiny muted">晴雨匣 v2.10.0</p>
     <p class="small backup-info" id="backup-info"></p>
     <p class="small">记录保存在当前浏览器。更换设备或文件位置前，请先导出备份。</p>
     <p class="small muted">备份含正式记录和图片，不含本机草稿、AI 设置和密钥。导入时会合并记录，同一天的心情以本机为准。</p>
@@ -108,21 +128,6 @@
     <button class="btn ghost block" id="modal-close" type="button">关闭</button>
 </dialog>
 <div role="status" id="toast"></div>
-<dialog id="lake-panel" aria-labelledby="lake-title">
-  <canvas id="lake-water" role="img" aria-label="湖面与灯塔"></canvas>
-  <div class="lake-top">
-    <h2 id="lake-title">湖边小憩</h2>
-    <button id="lake-close" aria-label="关闭湖景" type="button" autofocus>×</button>
-  </div>
-  <div class="lake-bar">
-    <div role="group" aria-label="选择风景">
-      <button type="button" data-lake="sunset">日落</button>
-      <button type="button" data-lake="rain">细雨</button>
-      <button type="button" data-lake="stars">星夜</button>
-    </div>
-    <button id="lake-play" type="button">暂停</button>
-  </div>
-</dialog>
 <dialog id="cover-modal" aria-labelledby="cover-title" aria-describedby="cover-hint">
   <div id="cover-symbol" aria-hidden="true"></div>
   <h2 id="cover-title">晴雨匣</h2>
@@ -141,6 +146,7 @@
 <script src="js/05-journal.js"></script>
 <script src="js/06-icons.js"></script>
 <script src="js/06-lake.js"></script>
+<script src="js/06-scenes.js"></script>
 <script src="js/06-review.js"></script>
 <script src="js/06-render-weather.js"></script>
 <script src="js/07-render-quest.js"></script>

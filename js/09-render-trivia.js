@@ -74,7 +74,8 @@ function renderTrivia() {
 
   if (!u.hit && !u.miss && !isCustom) {
     h += `<article class="card daily-fact">
-      <div class="section-heading"><h2>${lifeIcon("spark")}每日一条</h2><span class="small muted">${esc(daily.category)}</span></div>
+      <div class="section-heading"><h2>每日一条</h2><span class="small muted">${esc(daily.category)}</span></div>
+      ${lakePostcard("trivia")}
       <h3 class="prompt">${esc(daily.name)}</h3>
       <p>${esc(daily.fact)}</p>
       <button id="save-daily" class="text-action" onclick="saveDailyTrivia()" ${savedDaily ? "disabled" : ""}>${savedDaily ? "已收藏" : "收藏这条知识"}</button>

@@ -102,20 +102,23 @@ function renderAll() {
 /* ============================================================
    十四、情绪天气渲染
    ============================================================ */
+function journalSky() {
+  return MOOD_TAGS.find(tag => tag.id === ui.weather.tag)?.w || "clear";
+}
 function journalIntro() {
   const { editDate } = ui.weather;
   const today = todayKey();
   const now = editDate === today;
   const recent = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
   const byDate = new Map(state.moods.map(m => [m.date, m]));
-  const sky = MOOD_TAGS.find(tag => tag.id === ui.weather.tag)?.w || "clear";
+  const sky = journalSky();
   return `<header class="page-intro journal-intro">
     ${coastline(sky)}
-    <button id="lake-open" type="button" aria-haspopup="dialog" data-sky="${sky}">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg>看风景
-    </button>
+    <div class="lake-actions" role="group" aria-label="选择日记风景">
+      ${["sunset","rain","stars"].map(key => `<button type="button" data-lake="${key}" aria-pressed="${key === journalScene(sky)}">${lakeScenes[key].title}</button>`).join("")}
+    </div>
     <div class="intro-copy">
-      <p class="intro-label">${editDate.slice(0, 4)}年${formatCnDate(editDate)}</p>
+      <p class="intro-label">${lifeIcon("calendar")}${editDate.slice(0, 4)}年${formatCnDate(editDate)}</p>
       <h1 tabindex="-1">${now ? "今天心情怎么样？" : "那天过得怎么样？"}</h1>
     </div>
   </header>
@@ -145,11 +148,13 @@ function updateDraftControls() {
   if (action && date === u.selected) action.textContent = calendarEditLabel(date);
   const hint = document.getElementById("journal-prompt");
   if (hint) hint.hidden = !!u.text || !!u.writingCue;
+  if (DEMO) document.getElementById("weather-ai").hidden = !u.text.trim();
   // Typing updates the editor in place. Never offer an example over a draft.
   const example = DEMO && document.getElementById("demo-first-letter");
   if (example) {
-    const showExample = date === todayKey() && !u.text && !u.tag && !u.letterOpen;
+    const showExample = date === todayKey() && !u.text && !u.tag && !u.letterOpen && !u.writingCue;
     example.hidden = !showExample;
+    document.getElementById("demo-quest").hidden = !showExample;
     document.getElementById("letter-open").hidden = showExample;
     document.getElementById("mood-submit").hidden = showExample;
   }
@@ -273,7 +278,7 @@ function renderWeather() {
     <div class="journal-main">
     <section class="card mood-compose" id="journal-editor">
     <div class="section-heading">
-      <h2 class="compose-label">${isToday ? "此刻的心情" : "那天的心情"}</h2>
+      <h2 class="compose-label">${lifeIcon("heart")}${isToday ? "此刻的心情" : "那天的心情"}</h2>
       <div class="jump-links">
         <button type="button" onclick="jumpToJournal('calendar')">日历</button>
         <button type="button" onclick="jumpToJournal('journal-report')">回顾</button>
@@ -309,7 +314,7 @@ function renderWeather() {
     </div>
     <div class="writing-area">
       ${writingCueHtml()}
-      <textarea id="mood-text" aria-label="写日记" ${u.writingCue ? 'aria-describedby="cue-question"' : ""} maxlength="200" placeholder="${isToday ? "写下今天值得记住的一刻…" : "还记得那天发生了什么吗？"}" oninput="weatherTyping(this.value)">${esc(u.text)}</textarea>
+      <textarea id="mood-text" aria-label="写日记" ${u.writingCue ? 'aria-describedby="cue-question"' : ""} maxlength="200" placeholder="${isToday ? "写下今天值得记住的一刻…" : "还记得那天发生了什么吗？"}" oninput="weatherTyping(this.value)"></textarea>
       <div id="journal-prompt" ${u.text || u.writingCue ? "hidden" : ""}>${promptHtml()}</div>
       <div class="writing-footer">
         <span id="draft-status" class="tiny muted" role="status"></span>
@@ -323,7 +328,9 @@ function renderWeather() {
       <button id="mood-submit" class="btn primary block" ${!trimmed && !u.tag ? "disabled" : ""} onclick="submitMood()">
       ${isToday ? (existing ? "更新记录" : "记下今天") : "保存 " + t + " 的记录"}
       </button>
-      ${DEMO && isToday ? `<button id="demo-first-letter" class="btn primary" type="button" onclick="tryDemoLetter()">${lifeIcon("envelope")}用示例体验回信</button>` : ""}
+      ${DEMO && isToday ? `
+        <button id="demo-quest" class="btn" type="button" onclick="tryDemoQuest()">${lifeIcon("quest")}${state.questLogs.some(q=>q.date===t) ? "查看冒险" : "抽个冒险"}</button>
+        <button id="demo-first-letter" class="btn primary" type="button" onclick="tryDemoLetter()">${lifeIcon("envelope")}体验示例回信</button>` : ""}
     </div>
     ${u.letterOpen ? letterPanel() : ""}
     <div class="mood-tools">
@@ -367,6 +374,8 @@ function renderWeather() {
   <div class="journal-review" id="review">${reviewHtml()}</div>
   </div>`;
   el.innerHTML = html;
+  // HTML 解析会忽略 textarea 起始标签后的第一个换行，直接回填才能保留原稿。
+  document.getElementById("mood-text").value = u.text;
   updateDraftControls();
   renderHistory();
 }
@@ -546,21 +555,37 @@ const WRITING_PROMPTS = [
   ["今天和昨天有什么小小的不同？", "往常会坐电梯，今天走了楼梯，发现二楼还有扇圆窗。", "sunny", "生活", 4],
 ];
 
+function promptQuestion() {
+  const { editDate, promptIndex } = ui.weather;
+  const [question] = writingPrompt(editDate, promptIndex);
+  return editDate === todayKey() ? question : question.replace("今天", "那天");
+}
 function promptHtml() {
-  const prompt = writingPrompt(ui.weather.editDate,ui.weather.promptIndex);
-  const question = ui.weather.editDate === todayKey() ? prompt[0] : prompt[0].replace("今天", "那天");
-  return `<span aria-live="polite">${lifeIcon("spark")}${esc(question)}</span>
+  return `<span aria-live="polite">${lifeIcon("note")}${esc(promptQuestion())}</span>
+    <button type="button" class="text-action" id="pin-prompt" onclick="pinPrompt()">围绕它写</button>
     <button type="button" class="text-action" id="next-prompt" onclick="nextPrompt()">换一句</button>
     ${DEMO ? '<button type="button" class="text-action" onclick="tryExample()" id="try-example">填入示例</button>' : ""}`;
+}
+function pinPrompt() {
+  const u = ui.weather;
+  if (u.text || u.writingCue) return;
+  u.writingCue = { mode:"prompt", source:"写作灵感", question:promptQuestion() };
+  if (u.letterOpen) showLetter();
+  else renderWeather();
+  focusWritingArea();
 }
 function nextPrompt() {
   ui.weather.promptIndex++;
   document.getElementById("journal-prompt").innerHTML = promptHtml();
-  document.getElementById("next-prompt").focus({preventScroll:true});
+  if (ui.weather.writingCue?.mode === "prompt") {
+    ui.weather.writingCue.question = promptQuestion();
+  } else {
+    document.getElementById("next-prompt").focus({preventScroll:true});
+  }
 }
 function tryExample() {
   const u = ui.weather;
-  if (!DEMO || u.text) return;
+  if (!DEMO || u.text || u.writingCue) return;
   const [, text, tag, cause, intensity] = writingPrompt(u.editDate,u.promptIndex);
   u.tag = u.tag || tag;
   u.cause = u.cause || cause;
@@ -574,7 +599,7 @@ function tryExample() {
 /* One-click entry point for the isolated, offline demo only. */
 function tryDemoLetter() {
   const u = ui.weather;
-  if (!DEMO || u.text || u.tag || u.editDate !== todayKey()) return;
+  if (!DEMO || u.text || u.tag || u.writingCue || u.editDate !== todayKey()) return;
   tryExample();
   u.letterOpen = true;
   u.letterMode = "listen";

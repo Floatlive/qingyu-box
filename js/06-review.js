@@ -187,8 +187,24 @@ function trendKey(event) {
   stepTrend(event.key === "ArrowLeft" ? -1 : 1, event.currentTarget.dataset.date, true);
 }
 
+// 曲线仅连接相邻且已填写强度的两天，不把空白日画成零分。
+function weeklyCurve(days, stats) {
+  let path = "", previous = null;
+  days.forEach((day, index) => {
+    const { intensity } = moodDetails(stats.byDate.get(day));
+    if (intensity === null) { previous = null; return; }
+    const x = 50 + index * 100, y = 100 - intensity * 10;
+    path += previous === null ? `M${x} ${y}` : `C${x-52} ${previous} ${x-48} ${y} ${x} ${y}`;
+    previous = y;
+  });
+  return `<svg class="trend-curve" viewBox="0 0 700 100" preserveAspectRatio="none" aria-hidden="true">
+    <path d="${path}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/>
+  </svg>`;
+}
+
 function weeklyTrend(days, stats, selected) {
   return `<div class="week-trend" role="group" aria-label="按日期查看心情强度">
+    ${weeklyCurve(days, stats)}
     ${days.map(day => {
       const m = stats.byDate.get(day);
       const { intensity } = moodDetails(m);

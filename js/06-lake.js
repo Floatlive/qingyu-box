@@ -1,7 +1,8 @@
 // 湖边小憩。静景仅在切换或尺寸改变时绘制。动态层只使用时间和预设参数。
 const lakeScenes = {
+  dawn: {title:"晨光", sky:["#5ba7b9","#9cd4ce","#ffdd9e","#fff3c2"], hills:["#9fb6a2","#6ca3a0","#3f7c7c","#2d5963"], water:["#ffe7b4","#60b8ad","#205d68"], rock:"#193f48", pine:"#0e343b", sun:"#fff9d5"},
   sunset: {title:"日落", sky:["#425880","#e48783","#ffb56f","#ffe19b"], hills:["#d58c78","#aa6d73","#605472","#353e59"], water:["#ffcb8a","#ba8381","#373f60"], rock:"#202b43", pine:"#142438", sun:"#fff6ca"},
-  rain: {title:"细雨", sky:["#28435a","#678a9e","#a2bcc2","#d4e4d4"], hills:["#8eadb5","#688c9c","#436b7c","#295365"], water:["#b1d1cb","#578597","#1e3c58"], rock:"#193648", pine:"#0f2837", sun:"#eef3d8"},
+  rain: {title:"细雨", sky:["#6197b6","#98c5d8","#c4dedf","#f6f3d7"], hills:["#8eadb5","#688c9c","#436b7c","#295365"], water:["#cae5da","#75abb6","#32637b"], rock:"#193648", pine:"#0f2837", sun:"#eef3d8"},
   stars: {title:"星夜", sky:["#0a1333","#192f61","#495885","#e89c99"], hills:["#665c86","#414774","#243461","#182945"], water:["#8584aa","#314675","#101d3a"], rock:"#101d37", pine:"#09162c", sun:"#fff5d6"}
 };
 function firstLakeScene(sky, night) {
@@ -9,12 +10,14 @@ function firstLakeScene(sky, night) {
   return night ? "stars" : "sunset";
 }
 
-function drawLakeshore(w, h, scene) {
+function drawLakeshore(w, h, scene, banner = false) {
   const still = document.createElement("canvas");
   still.width=w; still.height=h;
   const c=still.getContext("2d"), s=lakeScenes[scene];
-  const horizon=Math.round(h*.59), sunX=Math.round(w*.425), sunY=Math.round(h*(scene==="stars" ? .27:.445));
-  const unit=Math.min(w/260,h/200), radius=Math.round(unit*(scene==="stars"?14:22));
+  // 页首的山谷和日月偏右，左侧留给日期和日记标题。
+  const valley=banner ? .61 : .425, cape=banner ? .715 : .60;
+  const horizon=Math.round(h*.59), sunX=Math.round(w*valley), sunY=Math.round(h*(scene==="stars" ? .27:.445));
+  const unit=banner ? Math.min(w/170,h/154) : Math.min(w/260,h/200), radius=Math.round(unit*(scene==="stars"?14:22));
   let seed=2407;
   function random() {seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296;}
   function rect(x,y,a,b,color) {
@@ -68,7 +71,8 @@ function drawLakeshore(w, h, scene) {
     ][layer];
     let noise=0;
     for(let x=0;x<w;x++){
-      const t=x/w*12,i=Math.floor(t);
+      const f=x/w;
+      const t=(f<valley ? f/valley*.425 : .425+(f-valley)/(1-valley)*.575)*12,i=Math.floor(t);
       noise=noise*.85+(random()-.5)*1.9;
       const y=horizon-(((1-t+i)*points[i]+(t-i)*points[i+1])*horizon)+noise;
       if(y>=horizon) continue;
@@ -76,10 +80,10 @@ function drawLakeshore(w, h, scene) {
       if(layer>=2 && random()<.35)pine(x,y+1,random()*unit*(layer===3?9:4),s.hills[layer]);
     }
   }
-  const towerX=Math.round(w*.755),base=Math.round(horizon-h*.085);
+  const towerX=Math.round(w*(banner ? .83 : .755)),base=Math.round(horizon-h*.085);
   // Low peninsula, fir trees, red-and-ivory lighthouse and the keeper's cottage.
-  for(let x=Math.round(w*.60);x<w;x++){
-    const t=(x/w-.60)/.4, y=horizon-h*(.01+.155*t+.043*Math.sin(t*4)+.008*Math.sin(t*21))-random()*2;
+  for(let x=Math.round(w*cape);x<w;x++){
+    const t=(x/w-cape)/(1-cape), y=horizon-h*(.01+.155*t+.043*Math.sin(t*4)+.008*Math.sin(t*21))-random()*2;
     rect(x,y,1,horizon-Math.round(y),s.rock);
     if(t>.61 && random()<.19) pine(x,y+3,(9+random()*22)*unit,s.rock);
   }
@@ -115,7 +119,7 @@ function drawLakeshore(w, h, scene) {
     rect(x,y,1,h-y+1,s.pine);
     if(random()<.15) pine(x,y+3,bank*(.38+random())*h,s.pine);
   }
-  return {still,sunX,horizon,towerX,lamp:base-unit*42};
+  return {still,sunX,horizon,towerX,banner,lamp:base-unit*42};
 }
 
 function lakeFrame(ctx, landscape, scene, time) {
@@ -167,76 +171,12 @@ function lakeFrame(ctx, landscape, scene, time) {
   } else {
     ctx.globalAlpha=.85;
     for(let i=0;i<5;i++){
-      const x=frac(.19+time*.016+i*.041)*w,y=h*(.28+.048*wave(i*2)) + 3*wave(time*.65+i);
+      const step=frac(.19+time*.016+i*.041);
+      const x=(landscape.banner ? .53+step*.47 : step)*w,y=h*(.28+.048*wave(i*2)) + 3*wave(time*.65+i);
       const f=Math.round(wave(time*4+i)*1.5);
       dot(x,y,2,1,"#353148");
       for(const side of [-1,1])for(let n=1;n<=3;n++)dot(x+side*n,y-f*n/3,1,1,"#353148");
     }
   }
   ctx.globalAlpha=.5+.3*wave(time*1.6);dot(towerX-1,lamp,3,2,"#fffbd9");ctx.globalAlpha=1;
-}
-
-function initLake(){
-  const panel=document.getElementById("lake-panel"), canvas=document.getElementById("lake-water");
-  const play=document.getElementById("lake-play"),close=document.getElementById("lake-close");
-  const reduce=window.matchMedia("(prefers-reduced-motion: reduce)");
-  const choices=Array.from(panel.querySelectorAll("[data-lake]"));
-  const ctx=canvas.getContext("2d");
-  let landscape,scene,paused=false,elapsed=0,last=null,frame=null;
-  function stop(){
-    if(frame!==null)cancelAnimationFrame(frame);
-    last=null;frame=null;
-  }
-  function canAnimate(){
-    return ctx && panel.open && !paused && !document.hidden &&
-      !document.documentElement.classList.contains("covered");
-  }
-  function tick(stamp) {
-    if(!canAnimate())return stop();
-    if(last===null||stamp-last>=48){
-      if(last!==null)elapsed+=Math.min(stamp-last,120)/1000;
-      lakeFrame(ctx,landscape,scene,elapsed);
-      last=stamp;
-    }
-    frame=requestAnimationFrame(tick);
-  }
-  function sync(){
-    stop();
-    play.textContent=paused?"播放":"暂停";
-    play.setAttribute("aria-label",paused?"播放风景":"暂停风景");
-    if(canAnimate())frame=requestAnimationFrame(tick);
-  }
-  function paint(){
-    if(!panel.open||!ctx)return;
-    const w=Math.max(120,Math.round(canvas.clientWidth/1.8)), h=Math.max(96,Math.round(canvas.clientHeight/1.8));
-    canvas.width=w;canvas.height=h;
-    landscape=drawLakeshore(w,h,scene);
-    lakeFrame(ctx,landscape,scene,elapsed);
-  }
-  function choose(key){
-    if(!Object.prototype.hasOwnProperty.call(lakeScenes,key))return;
-    scene=key;elapsed=0;
-    for(const b of choices)b.setAttribute("aria-pressed",String(b.dataset.lake===key));
-    canvas.setAttribute("aria-label",lakeScenes[key].title+"下的湖面与灯塔");
-    paint();sync();
-  }
-  document.getElementById("view-weather").addEventListener("click",event=>{
-    const open=event.target.closest("#lake-open");
-    if(!open||panel.open)return;
-    if(!ctx)return toast("当前浏览器无法绘制湖景");
-    paused=reduce.matches;panel.showModal();
-    choose(firstLakeScene(open.dataset.sky,document.documentElement.classList.contains("night")));
-  });
-  for(const b of choices)b.addEventListener("click",()=>choose(b.dataset.lake));
-  play.addEventListener("click",()=>{paused=!paused;sync();});
-  close.addEventListener("click",()=>panel.close());
-  panel.addEventListener("close",()=>{
-    // A queued close event may arrive after the dialog has reopened.
-    if(!panel.open){stop();landscape=null;}
-  });
-  document.addEventListener("visibilitychange",sync);
-  const cover=document.getElementById("cover-modal");
-  cover.addEventListener("close",sync);
-  window.addEventListener("resize",paint);
-  reduce.addEventListener?.("change",()=>{if(reduce.matches){paused=true;sync();}});
 }

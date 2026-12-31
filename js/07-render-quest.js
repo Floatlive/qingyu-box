@@ -16,7 +16,8 @@ function renderQuest() {
   let h = pageIntro("quest") + `<div class="tool-layout">
     <div class="tool-column">
     <section class="card quest-today">
-      <h2 class="card-title">${lifeIcon("spark")}今日冒险</h2>`;
+      <h2 class="card-title">今日冒险</h2>
+      ${lakePostcard("quest")}`;
   if (!hasToday) {
     h += `<p class="prompt">今天有多少空闲时间？</p>
       <div class="wrap quest-time" role="group" aria-label="按预计时长抽取">
@@ -24,7 +25,7 @@ function renderQuest() {
           aria-pressed="${n === u.maxMinutes}" onclick="setQuestTime(${n})">${n ? n + " 分钟内" : "不限时长"}</button>`).join("")}
       </div>
       <p class="small muted">每天能抽一次，优先避开近七天完成过的任务。</p>
-      <button class="btn primary block" id="draw-quest" onclick="doDraw()">${lifeIcon("spark")}抽今日盲盒</button>`;
+      <button class="btn primary block" id="draw-quest" onclick="doDraw()">${lifeIcon("quest")}抽今日盲盒</button>`;
   } else if (!todays.length) {
     h += `<p class="prompt">今天的冒险已结束</p>
       <p class="small muted">明天可以再抽一次。想重新挑战，可在冒险记录里改回待完成。</p>`;

@@ -1,37 +1,52 @@
 # 晴雨匣 · Qingyu Box
 
-**[直接体验晴雨匣 v2.9.1](https://qingyu-box-demo-26.clearcanopy128.chatgpt.site)** · 手机和电脑都能打开，无需登录或下载。
+**[直接体验晴雨匣 v2.10.0](https://qingyu-box-demo-26.clearcanopy128.chatgpt.site)** · 手机和电脑都能打开，无需登录或下载。
 
-点「用示例体验回信」，选「给我一步」，再点「加入冒险任务池」。点「已加入 · 查看任务」就能看到刚添加的小事。也可以自己写一句话，选择心情，再点「记下今天」查看七日变化。
+打开就能看到细雨落在湖面上。点横幅里的「日落」「细雨」「星夜」切换，右下角可暂停。
+
+在空白日记下方点「体验示例回信」，选「给我一步」，再点「加入冒险任务池」。想直接试试任务，可以点首页的「抽个冒险」。也可以选个心情，写一句话，点「记下今天」查看七日变化。
 
 在线和离线体验版均使用本地规则，不连接 AI 模型。刷新后恢复 13 条虚构日记，试写内容会清除。请勿在体验版中保存重要日记。
 
-**[下载晴雨匣 v2.9.1 Windows 个人版](https://github.com/Floatlive/qingyu-box/raw/refs/heads/main/downloads/QingyuBox-v2.9.1-Windows.zip)**
+**[下载晴雨匣 v2.10.0 Windows 个人版](https://github.com/Floatlive/qingyu-box/raw/refs/heads/main/downloads/QingyuBox-v2.10.0-Windows.zip)**
 
 完整解压至固定文件夹，双击「启动晴雨匣.cmd」。个人版可保存日记，接入模型需自行配置「AI 设置」。升级前先保存草稿，在旧版「备份」中导出 JSON。请保留原文件，确认新版能读到记录再整理。
 
-**[下载晴雨匣 v2.9.1 试玩包（ZIP）](https://github.com/Floatlive/qingyu-box/raw/refs/heads/main/demo/QingyuBox-Demo.zip)** · [单文件版（HTML）](https://github.com/Floatlive/qingyu-box/raw/refs/heads/main/demo/QingyuBox-Demo.html?download=1)
+**[下载晴雨匣 v2.10.0 试玩包（ZIP）](https://github.com/Floatlive/qingyu-box/raw/refs/heads/main/demo/QingyuBox-Demo.zip)** · [单文件版（HTML）](https://github.com/Floatlive/qingyu-box/raw/refs/heads/main/demo/QingyuBox-Demo.html?download=1)
 
 下载 ZIP 后解压，用 Edge 或 Chrome 打开 `QingyuBox-Demo.html` 即可离线体验。
 
-**Current application version: v2.9.1**
+**Current application version: v2.10.0**
 
 A local-first AI journal for recording feelings, organizing everyday life, and
 winding down before bed. It runs in desktop and mobile browsers, with a Simplified Chinese interface,
 adjustable display settings and local storage for personal records.
 
+## v2.10.0 · 湖畔手记
+
+![晴雨匣桌面试玩版，灯塔下方是心情日记和近七天回顾](assets/screenshots/journal-desktop.png)
+
+[查看手机布局](assets/screenshots/journal-mobile.png) · [查看夜间布局](assets/screenshots/journal-night.png) · 截图均使用虚构日记。
+
+- **页首湖景**　日记页可以原位切换三种风景。试玩版从细雨开始，个人版日间默认日落。未手选场景时，夜间可见星空，选择雨天或雷雨心情时会下雨。手选场景只在本次打开的页面生效，不修改心情或正文。
+- **灯塔与小动画**　浏览器标签和应用共用一枚灯塔图标。回信有小帆船，冒险有热气球，冷静页有雨，冷知识页有飞鸟，睡前有萤火。右下角的暂停键控制页面风景。切到后台、遮住页面或滚出视口时停止绘制。系统开启减少动态效果后，风景保持静止。
+- **七日曲线**　点曲线上的日期查看那天的原文，也可以聚焦后按左右方向键。只连接相邻且已填写强度的日期。按 Ctrl K 或 ⌘ K 可从任意工具页跳到日记搜索框。
+
+- **围绕它写**　在空白日记下方选中问题，边看边写。点「换一句」会保留正文和选区。换心情、清空重写也能继续看题。点「收起」、打开心情回信、保存或切换编辑日期即可结束提示。问题不占用正文的 200 字额度，也不写入草稿、记录或备份。
+- **试玩入口**　「抽个冒险」和冒险页共用当天的任务，抽过之后可从首页查看。选好心情或开始输入时，两个示例入口会让位给「心情回信」和保存按钮。
+- **昼夜界面**　默认浅色，点月亮切换石墨色夜间模式。「显示设置」里可切换日间日记的手绘插画或像素湖景，也可将页面风景设为静止。所有插画和图标都能离线显示。
+- **编辑修复**　切换心情时保留正文开头的空行。小屏幕上压缩横幅和间距，方便直接点到试玩按钮。
+
 ## v2.9.1 · 带着问题接着写
 
-点「用示例体验回信」→「接着写日记」，问题会留在输入框上方。试着补一句，再点「换个角度」，刚才输入的内容和光标位置都会保留。个人版也可从「心情回信」进入。
+点「体验示例回信」再点「接着写日记」，问题会留在输入框上方。试着补一句，再点「换个角度」，刚才输入的内容和光标位置都会保留。个人版也可从「心情回信」进入。
 
 - 离线提示可以在两个问题之间切换。个人版收到 AI 回信后，只显示这封信的追问，不会再次请求模型。
 - 问题只在当前编辑页面临时显示，不计入 200 字，不会写入草稿、记录或备份。点「收起」即可移除，保存或切换日期也会清除。
 
 ## v2.9.0 · 湖边小憩
 
-在日记页点「看风景」，可在日落、细雨和星夜之间切换。点「暂停」停在喜欢的画面，点右上角关闭或按 Esc 返回，刚才写的字会留在输入框里。
-
-湖景在本地绘制，不读取日记正文，不调用模型。切到后台会暂停，关闭后停止绘制。系统开启「减少动态效果」时默认静止，点「播放」可手动开启。
+这个版本引入了在本地绘制的三种像素湖景。v2.10.0 已将它们移到日记页首，切换时可继续编辑。
 
 ## v2.8.1 · 心情回信
 
@@ -42,10 +57,6 @@ adjustable display settings and local storage for personal records.
 - **回信来源**　信纸上标出日记日期和回信来源。离线规则根据有限的关键词与心情匹配 16 类情境，匹配不到时使用通用心情提示。切换离线建议不会发出模型请求。个人版的 AI 回信需要另行配置和手动发送。
 
 ## v2.8.0 · 湖边日记
-
-![晴雨匣桌面体验版，左侧导航，中间写日记，右侧回顾近七天](assets/screenshots/journal-desktop.png)
-
-[查看手机布局截图](assets/screenshots/journal-mobile.png) · 两张截图均使用体验版的虚构日记。
 
 - **心情日记**　点选天气表情，湖边的天色随之改变。冒险、冷静、新知和入睡页分别用热气球、帆船、纸飞机和小屋标识。切换到夜间模式可见星空。
 - **查看记录**　电脑侧栏可直接打开全部记录、收藏和日历。前两个入口会清除先前的搜索条件，保留正在写的草稿。手机保留底部导航，点「此刻的心情」右侧的「记录」查看往期日记。
@@ -63,7 +74,7 @@ Windows 用户用 `python tools/desktop.py` 在本地打包，解压 ZIP 后双�
 
 首页按昼夜切换湖景。可以点天气图标选心情，或直接写一句话。手机上向下滚动查看回顾，电脑上日记和回顾并排显示。
 
-回顾中的「上一篇」「下一篇」只翻阅所选时段内有记录的日期。七日图可点选日期，或在柱形上用左右方向键切换。没有填写强度的日记也可以翻阅，未保存的草稿会留在原来的日期。
+回顾中的「上一篇」「下一篇」只翻阅所选时段内有记录的日期。七日图可点选日期，或使用左右方向键切换。没有填写强度的日记也可以翻阅，未保存的草稿会留在原来的日期。
 
 旧版的 [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji) 图标及[许可](assets/fluent/LICENSE.txt) 仍保留在仓库。v2.8.0 使用内联 SVG 图标和 CSS 风景，无需在线加载。
 
@@ -74,7 +85,7 @@ Windows 用户用 `python tools/desktop.py` 在本地打包，解压 ZIP 后双�
 在浏览器中打开 `index.html` 使用个人版。也可在地址末尾加上 `?demo=1` 进入体验版。
 
 - **试写**　点「换一句」切换写作提示。体验版里点「填入示例」，可同时填入示例文字、心情、原因和强度。修改后点「记下今天」。
-- **回顾**　选「近 7 天」或「本周」，点击有记录的日期即可查看对应原文，也可以接着编辑。柱高表示心情的强烈程度。圆点表示那天没填强度，空白表示没有记录。
+- **回顾**　选「近 7 天」或「本周」，点击有记录的日期即可查看对应原文，也可以接着编辑。在当前版本中，七日图的点越高表示感受越强烈。底部灰点表示没填强度，空白表示没有记录。
 - **冷静**　输入关于迟到、久等或没收到回复的问句，可以试用本地规则改写。发送前请核对表达是否符合原意。
 
 ### 生成离线 Demo
@@ -196,14 +207,20 @@ unencrypted and may include personal journal entries, messages and photos.
 index.html                  Application shell
 css/style.css               Responsive theme
 css/landscape.css           Day and night scene, layout and mood controls
+css/lakeside.css            Responsive lakeside journal and tool layouts
+assets/qingyu.svg           Lighthouse app icon and favicon
+assets/lakeside*.jpg        Local illustrations for the five daytime views
 assets/fluent/              Legacy weather and tool icons with license
 js/01-core.js               Mood definitions and helpers
 js/02-content.js            Built-in activities and trivia
 js/03-model.js              Data normalization and merging
+js/04-demo.js               Isolated sample data and demo shortcuts
 js/04-storage.js            Storage, images, and AI configuration
 js/05-state.js              State, backup preview and actions
 js/05-journal.js            Per-day drafts and midnight handling
 js/06-icons.js              Local SVG icons and page introductions
+js/06-lake.js               Pixel artwork and moving water, rain, birds and stars
+js/06-scenes.js             Inline landscapes, shared clock and motion preferences
 js/06-review.js             Date ranges, intensity trends and links to filtered entries
 js/06-render-weather.js     Shared UI state and mood journal
 js/07-render-quest.js        Daily adventures
@@ -233,10 +250,12 @@ order. No framework or external runtime assets.
 - [Daily You](https://github.com/Demizo/Daily_You) inspired date-based journal browsing.
 - [Loop Habit Tracker](https://github.com/iSoron/uhabits) informed the daily activity view.
 - [Primer](https://github.com/primer/design) informed dialog and keyboard focus behavior.
+- [Unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky (@heydamir, CC BY 4.0) informed the interface review, including Chinese typography and spacing.
+- The daytime lakeside illustrations were generated for this project using OpenAI image generation.
 
 ## Validation
 
-Run the 75 automated checks with Node.js. These cover journal interactions,
+Run the automated checks with Node.js. These cover journal interactions,
 calendar navigation, restored adventures, duration filters, optional mood details and favorites, storage conflicts, backup merges, timer
 behavior and mocked provider responses.
 
@@ -245,7 +264,17 @@ node --test tests/*.test.cjs
 ```
 
 The optional browser test requires Python, Playwright and Chromium.
-Run `python tests/journal.py` from the repository root.
+Run `python tests/journal.py` for the personal edition and `python tests/demo.py`
+for the packaged offline demo. Set `CHROMIUM_PATH` to use an existing Chrome
+or Chromium executable.
+
+The v2.10.0 demo checks cover all five views and both home-screen shortcuts at
+nine simulated widths from 320 to 1920 CSS pixels. The offline flow exercises
+letters, tasks, writing, saving, in-place scene switching, reduced motion,
+keyboard search, the privacy cover, rewrites, favorites, breathing,
+larger text in night mode and resetting the examples. Tests use simulated
+viewports and model responses. Physical devices and live AI services were
+outside this run.
 
 For v2.8.1, the regression suite checks all 14 built-in sample entries,
 12 additional phrases and counterexamples, reversible offline actions,

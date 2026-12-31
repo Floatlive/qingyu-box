@@ -163,8 +163,9 @@ function letterPanel() {
       ${Object.entries(LETTER_MODES).map(([key,item])=>`<button id="letter-${key}" aria-pressed="${mode===key}" onclick="selectLetterMode('${key}')" ${u.aiBusy?"disabled":""}>${item.label}</button>`).join("")}
     </div>
     <div role="status">${letter ? `<div class="letter-body">
+      ${lakePostcard("letter",journalSky())}
       <div class="letter-byline"><span>${letter.source} · ${formatCnDate(u.editDate)}</span>
-        ${letter.alternative ? '<button class="text-action" id="letter-swap" onclick="swapLetterStep()">换一步</button>' : lifeIcon("lake")}</div>
+        ${letter.alternative ? '<button class="text-action" id="letter-swap" onclick="swapLetterStep()">换一步</button>' : ""}</div>
       ${step && letter.alternative ? "" : `<p class="letter-copy">${esc(letter.reply)}</p>`}
       ${letter.question ? `<p>${esc(letter.question)}</p>` : ""}
       ${step ? `<p class="letter-task">${step[0]} <span class="step-time">${step[1]} 分钟</span></p>
@@ -198,6 +199,10 @@ function continueJournal() {
     mode
   };
   showLetter();
+  focusWritingArea();
+}
+
+function focusWritingArea() {
   const field = document.getElementById("mood-text");
   field.focus({preventScroll:true});
   field.setSelectionRange(field.value.length,field.value.length);
@@ -207,10 +212,12 @@ function continueJournal() {
 function writingCueHtml() {
   const cue = ui.weather.writingCue;
   if (!cue) return "";
-  return `<aside id="writing-cue" aria-label="回信里的问题">
+  const prompt = cue.mode === "prompt";
+  const action = prompt ? "换一句" : cue.alternate ? (cue.mode === "listen" ? "换个角度" : "听我说说") : "";
+  return `<aside id="writing-cue" aria-label="${prompt ? "写作灵感" : "回信里的问题"}">
     <div class="cue-tools">
-      <span>${lifeIcon("envelope")}${esc(cue.source)}</span>
-      ${cue.alternate ? `<button type="button" class="text-action" id="cue-switch" onclick="switchWritingCue()">${cue.mode === "listen" ? "换个角度" : "听我说说"}</button>` : ""}
+      <span>${lifeIcon(prompt ? "note" : "envelope")}${esc(cue.source)}</span>
+      ${action ? `<button type="button" class="text-action" id="cue-switch" onclick="switchWritingCue()">${action}</button>` : ""}
       <button type="button" class="text-action" aria-label="收起问题" onclick="dismissWritingCue()">收起</button>
     </div>
     <p id="cue-question" aria-live="polite">${esc(cue.question)}</p>
@@ -219,11 +226,14 @@ function writingCueHtml() {
 
 function switchWritingCue() {
   const cue = ui.weather.writingCue;
-  if (!cue?.alternate) return;
-  [cue.question,cue.alternate] = [cue.alternate,cue.question];
-  cue.mode = cue.mode === "listen" ? "reframe" : "listen";
+  if (cue?.mode === "prompt") {
+    nextPrompt();
+  } else if (cue?.alternate) {
+    [cue.question,cue.alternate] = [cue.alternate,cue.question];
+    cue.mode = cue.mode === "listen" ? "reframe" : "listen";
+    document.getElementById("cue-switch").textContent = cue.mode === "listen" ? "换个角度" : "听我说说";
+  } else return;
   document.getElementById("cue-question").textContent = cue.question;
-  document.getElementById("cue-switch").textContent = cue.mode === "listen" ? "换个角度" : "听我说说";
   document.getElementById("mood-text").focus({preventScroll:true});
 }
 

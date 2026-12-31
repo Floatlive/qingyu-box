@@ -103,7 +103,7 @@ function switchTab(tab) {
 function applyTheme(dark) {
   const button = document.getElementById("theme-btn");
   document.documentElement.classList.toggle("night", dark);
-  document.querySelector('meta[name="theme-color"]').content = dark ? "#152126" : "#fffefa";
+  document.querySelector('meta[name="theme-color"]').content = dark ? "#101c21" : "#f5f6f3";
   button.setAttribute("aria-pressed", String(dark));
   button.title = dark ? "切换到日间模式" : "切换到夜间模式";
   button.innerHTML = lifeIcon(dark ? "sunny" : "alarm");
@@ -115,7 +115,8 @@ function initDisplay() {
   const modal = document.getElementById("display-modal");
   const form = document.getElementById("display-form");
   const fields = form.elements;
-  const keys = { mode: "qingyu-theme", palette: "qingyu-palette", reading: "qingyu-reading" };
+  const keys = { mode: "qingyu-theme", palette: "qingyu-palette", reading: "qingyu-reading",
+    scenery: "qingyu-scenery", motion: "qingyu-motion" };
   const system = window.matchMedia("(prefers-color-scheme: dark)");
   trigger.innerHTML = lifeIcon("display");
   trigger.addEventListener("click", () => modal.showModal());
@@ -132,6 +133,11 @@ function initDisplay() {
     applyTheme(mode === "auto" ? system.matches : mode === "night");
     document.documentElement.dataset.palette = fields.palette.value;
     document.documentElement.dataset.reading = fields.reading.value;
+    document.documentElement.dataset.scenery = fields.scenery.value;
+    document.documentElement.dataset.motion = fields.motion.value;
+    for (const btn of document.querySelectorAll(".scene-toggle")) {
+      btn.setAttribute("aria-pressed",String(fields.motion.value === "still"));
+    }
   }
   function save(name) {
     update();
@@ -139,6 +145,11 @@ function initDisplay() {
     catch { toast("显示偏好仅在本页生效"); }
   }
   form.addEventListener("change", event => save(event.target.name));
+  document.getElementById("main").addEventListener("click", event => {
+    if (!event.target.closest(".scene-toggle")) return;
+    fields.motion.value = fields.motion.value === "still" ? "auto" : "still";
+    save("motion");
+  });
   if (system.addEventListener) system.addEventListener("change", update);
   else system.addListener?.(update);
   document.getElementById("theme-btn").addEventListener("click", () => {
@@ -189,8 +200,20 @@ function init() {
   if (!DEMO) initContentPacks();
   initDisplay();
   initCover();
-  initLake();
-  document.getElementById("brand-icon").innerHTML = lifeIcon("lake");
+  initLakeStories();
+  const search = document.getElementById("find-journal");
+  if (/Mac|iPhone|iPad/.test(navigator.platform)) search.querySelector("kbd").textContent = "⌘ K";
+  function findJournal() {
+    openShelf("all");
+    document.getElementById("history-query").focus({preventScroll:true});
+  }
+  search.addEventListener("click", findJournal);
+  document.addEventListener("keydown", event => {
+    if (event.isComposing || event.repeat || event.altKey || event.shiftKey ||
+        !(event.ctrlKey || event.metaKey) || event.code !== "KeyK" || document.querySelector("dialog[open]")) return;
+    event.preventDefault();
+    findJournal();
+  });
   document.getElementById("data-icon").innerHTML = lifeIcon("archive");
   for (const name of ["note","heart","calendar"]) {
     document.getElementById("shelf-"+name).innerHTML = lifeIcon(name);

@@ -219,6 +219,7 @@ function renderAlarm() {
 function breathingHtml() {
   const u = ui.alarm;
   return `<h2 class="card-title" style="text-align:left;">${lifeIcon("quest")}呼吸放松</h2>
+    ${u.breathing ? "" : lakePostcard("alarm")}
     <p class="small muted" style="text-align:left;">吸气 4 秒，呼气 4 秒。跟着自己的节奏，随时可以停下。</p>
     ${u.breathing ? `<div id="breath-orb" class="${u.breathIn ? "inhale" : ""}" aria-hidden="true"></div>
       <p id="breath-phase" role="status">${u.breathText}</p>

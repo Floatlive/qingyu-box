@@ -895,12 +895,31 @@ test('letter actions work on older engines and ignore inherited properties',()=>
   assert.equal(run("readLetter({reply:'好',question:'试试？',action:'toString'},'step')"),null);
 });
 
+test('试玩首页可抽一次冒险，再次进入沿用今日任务且不写个人存储',()=>{
+  const db=new Map(), run=app(db,true);
+  assert.match(run('document.getElementById("view-weather").innerHTML'),/抽个冒险/);
+  run('globalThis.window={scrollTo(){}};document.querySelector=()=>null;tryDemoQuest()');
+  assert.equal(run("activeTab"),"quest");
+  assert.equal(run("state.questLogs[0].date===todayKey()"),true);
+  const id=run("state.questLogs[0].id");
+  run('switchTab("weather");tryDemoQuest()');
+  assert.equal(run("state.questLogs[0].id"),id);
+  assert.equal(run("state.questLogs.length"),4);
+  assert.equal(db.size,0);
+  const personal=app();
+  personal("tryDemoQuest()");
+  assert.equal(personal("state.questLogs.length"),0);
+});
+
 test('demo entry follows live typing and never replaces a draft',()=>{
   const run=app(new Map(),true);
   const shown=()=>run('!document.getElementById("demo-first-letter").hidden');
   assert.ok(shown());
+  assert.equal(run('document.getElementById("weather-ai").hidden'),true);
   run("weatherTyping('我的草稿');tryDemoLetter()");
   assert.equal(shown(),false);
+  assert.equal(run('document.getElementById("weather-ai").hidden'),false);
+  assert.equal(run('document.getElementById("demo-quest").hidden'),true);
   assert.equal(run("ui.weather.text"),"我的草稿");
   assert.equal(run("document.getElementById('letter-open').hidden"),false);
   run("weatherTyping('')");
@@ -1034,66 +1053,31 @@ test('AI step remains distinct from local alternatives and requires another expl
 test('lake opens with the selected weather, not journal text',()=>{
   const run=app();
   run('weatherTyping("private");toggleMoodTag("rain")');
-  assert.match(run('journalIntro()'),/id="lake-open"[^>]*data-sky="rain"/);
+  assert.match(run('journalIntro()'),/data-lake="rain" aria-pressed="true"/);
+  assert.doesNotMatch(run('journalIntro()'),/lake-open|看风景/);
   assert.doesNotMatch(run('journalIntro()'),/private/);
   assert.equal(run('firstLakeScene("clear",false)'),'sunset');
   assert.equal(run('firstLakeScene("clear",true)'),'stars');
   assert.equal(run('firstLakeScene("storm",true)'),'rain');
 });
 
-function lakeHarness(reduced=false){
+test("手选风景与日记正文和心情独立，切页后仍在",()=>{
   const run=app(new Map(),true);
-  run(`
-    weatherTyping("湖边的草稿");
-    const lakeNode=()=>({events:{},addEventListener(k,fn){this.events[k]=fn},setAttribute(k,v){this[k]=v}});
-    const lakeEl=id=>Object.assign(document.getElementById(id),lakeNode());
-    const panel=lakeEl("lake-panel"), canvas=lakeEl("lake-water"), closeBtn=lakeEl("lake-close"),
-      playBtn=lakeEl("lake-play"), view=lakeEl("view-weather"), cover=lakeEl("cover-modal");
-    const picks=["sunset","rain","stars"].map(lake=>({...lakeNode(),dataset:{lake}}));
-    panel.querySelectorAll=()=>picks;
-    panel.showModal=()=>{panel.open=true};
-    panel.close=()=>{panel.open=false;panel.events.close()};
-    const gradientStub=()=>({addColorStop(){}});
-    const paintStub={createLinearGradient:gradientStub,createRadialGradient:gradientStub,
-      drawImage(){},fillRect(){},save(){},restore(){},scale(){},translate(){}};
-    Object.assign(canvas,{getContext:()=>paintStub,clientWidth:320,clientHeight:510});
-    document.createElement=()=>({getContext:()=>paintStub});
-    Object.assign(document,lakeNode(),{hidden:false});
-    document.documentElement.classList={contains:k=>k==="covered"&&cover.open};
-    const media={...lakeNode(),matches:${reduced}};
-    globalThis.window={...lakeNode(),matchMedia:()=>media};
-    const frames=new Map();
-    let nextId=0;
-    globalThis.requestAnimationFrame=fn=>{frames.set(++nextId,fn);return nextId};
-    globalThis.cancelAnimationFrame=id=>frames.delete(id);
-    const advance=()=>{const [id,fn]=frames.entries().next().value;frames.delete(id);fn(id*50)};
-    initLake();
-    const openLake=()=>view.events.click({target:{closest:()=>({dataset:{sky:"rain"}})}});
-    openLake();
-  `);
-  return run;
-}
-
-test('lake respects reduced motion, manual pause and preserves drafts',()=>{
-  const run=lakeHarness(true);
-  assert.equal(run('frames.size'),0);
-  assert.equal(run('playBtn["aria-label"]'),'播放风景');
-  assert.equal(run('playBtn.events.click(); advance(); frames.size'),1);
-  assert.equal(run('picks[2].events.click(); frames.size'),1);
-  assert.equal(run('picks.map(b=>b["aria-pressed"]).join()'),'false,false,true');
-  assert.equal(run('playBtn.events.click();picks[0].events.click();frames.size'),0);
-  assert.equal(run('closeBtn.events.click();ui.weather.text'),'湖边的草稿');
+  assert.equal(run('journalScene("clear",false)'),"rain");
+  assert.equal(run('journalScene("clear",true)'),"stars");
+  run('weatherTyping("湖边的草稿");toggleMoodTag("rain");ui.weather.lakeScene="sunset";renderAll()');
+  assert.match(run('journalIntro()'),/data-lake="sunset" aria-pressed="true"/);
+  assert.equal(run('ui.weather.text'),"湖边的草稿");
+  assert.equal(run('journalSky()'),"rain");
 });
 
-test('lake stops offscreen, behind privacy cover and on close without duplicate loops',()=>{
-  const run=lakeHarness();
-  assert.equal(run('advance();document.hidden=true;document.events.visibilitychange();frames.size'),0);
-  assert.equal(run('document.hidden=false;document.events.visibilitychange();frames.size'),1);
-  assert.equal(run('cover.open=true;advance();frames.size'),0);
-  assert.equal(run('cover.open=false;cover.events.close();frames.size'),1);
-  assert.equal(run('panel.close();frames.size'),0);
-  assert.equal(run('openLake();panel.events.close();advance();frames.size'),1);
-  assert.equal(run('media.matches=true;media.events.change();frames.size'),0);
+test("个人版风景随选择和日夜切换，回信不携带手选风景",()=>{
+  const run=app();
+  assert.equal(run('journalScene("clear",false)'),"sunset");
+  assert.equal(run('journalScene("clear",true)'),"stars");
+  assert.equal(run('journalScene("storm",true)'),"rain");
+  run('ui.weather.lakeScene="stars";toggleMoodTag("sunny");showLetter();runLetter(false)');
+  assert.ok(run('letterPanel()').includes('data-story="letter" data-sky="sunny"'));
 });
 
 const writingField = `
@@ -1102,6 +1086,42 @@ const writingField = `
     setSelectionRange(a,b){this.selectionStart=a;this.selectionEnd=b},removeAttribute(name){delete this[name]}
   });
 `;
+test('选定往日灵感后可以边写边换题，保留选区且只保存正文',()=>{
+  const storage=new Map(),run=app(storage);
+  run(writingField+'editJournalDay("2024-01-04",false)');
+  assert.match(run("promptHtml()"),/围绕它写/);
+  run('pinPrompt()');
+  assert.equal(run("ui.weather.writingCue.question"),"那天因为什么笑了？");
+  assert.equal(run("document.activeElement===editorField"),true);
+  assert.equal(run("drafts.size"),0);
+  run('toggleMoodTag("sunny");weatherTyping("有只猫在晒太阳");editorField.setSelectionRange(1,3);switchWritingCue()');
+  assert.equal(run('document.getElementById("cue-question").textContent'),"哪件事还挂在心上？");
+  assert.equal(run("editorField.selectionStart"),1);
+  assert.equal(run("editorField.selectionEnd"),3);
+  assert.equal(run('drafts.get("2024-01-04").text'),"有只猫在晒太阳");
+  assert.doesNotMatch([...storage.values()].join(""),/笑了|挂在心上/);
+  run("submitMood()");
+  assert.equal(run("ui.weather.writingCue"),null);
+  assert.equal(run("state.moods[0].text"),"有只猫在晒太阳");
+  assert.equal(run("state.moods[0].tag"),"sunny");
+});
+
+test('体验版选定灵感时不填入示例，清空正文保留问题，收起后恢复当前题目',()=>{
+  const run=app(new Map(),true);
+  run(writingField);
+  assert.match(run("promptHtml()"),/围绕它写/);
+  run("pinPrompt();switchWritingCue();tryDemoLetter();tryExample()");
+  assert.equal(run("ui.weather.text"),"");
+  assert.equal(run('document.getElementById("demo-first-letter").hidden'),true);
+  const question=run("ui.weather.writingCue.question");
+  run('weatherTyping("重新写");weatherTyping("")');
+  assert.equal(run("ui.weather.writingCue.question"),question);
+  run("dismissWritingCue()");
+  assert.equal(run('document.getElementById("journal-prompt").hidden'),false);
+  assert.ok(run('document.getElementById("journal-prompt").innerHTML').includes(question));
+  assert.equal(run('document.getElementById("demo-first-letter").hidden'),false);
+});
+
 test('continuing from a letter preserves both offline questions, separate from the draft',()=>{
   const run=app(new Map(),true);
   run(writingField+'weatherTyping("怕开会忘词");showLetter();editorField.value=ui.weather.text;continueJournal()');
@@ -1153,4 +1173,31 @@ test('model follow-up is escaped, ephemeral and excluded from the next model inp
   assert.equal(run('sent.length'),2);
   assert.doesNotMatch(run('sent[1].opt.body'),/追问标记/);
   assert.equal(JSON.parse(run("JSON.parse(sent[1].opt.body).messages[1].content")).text,"明天发言，先讲故事");
+});
+test("五个页面都有内嵌风景，回信只按手选天气取景",()=>{
+  const run=app(new Map(),true);
+  for(const key of ["weather","quest","cooler","trivia","alarm"]){
+    run('activeTab="'+key+'";renderAll()');
+    const markup=run('document.getElementById("view-'+key+'").innerHTML');
+    assert.ok(markup.includes('class="sky-motion"'),key);
+    if(key!=="weather") assert.ok(markup.includes('data-story="'+key+'"'),key);
+  }
+  run('activeTab="weather";weatherTyping("日记正文不进入画布");toggleMoodTag("rain");showLetter();runLetter(false)');
+  assert.ok(run('letterPanel()').includes('data-story="letter" data-sky="rain"'));
+  assert.equal(run('lakeStoryScene("letter","rain",false)'),"rain");
+  assert.equal(run('lakeStoryScene("alarm","alarm",false)'),"stars");
+  assert.equal(run('lakeStoryScene("quest","quest",false)'),"dawn");
+  assert.equal(run('lakeStoryScene("trivia","trivia",true)'),"stars");
+});
+
+test("七日心情曲线在缺失记录或未填强度处断开",()=>{
+  const run=app(new Map(),true);
+  assert.equal(run('reportHtml().match(/class="trend-curve"/g)?.length'),1);
+  const path=()=>run('reportHtml().match(/class="trend-curve"[^>]*>\\s*<path d="([^"]*)"/)?.[1]');
+  assert.equal(path().split("C").length-1,5);
+  run('state.moods[2].intensity=null');
+  assert.equal(path().split("C").length-1,3);
+  run('state.moods.splice(4,1)');
+  assert.equal(path().split("C").length-1,1);
+  assert.doesNotMatch(path(),/NaN|undefined/);
 });

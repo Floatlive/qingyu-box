@@ -1,7 +1,6 @@
 function lifeIcon(name, cls) {
   const shapes = {
     envelope: '<rect x="2" y="5" width="20" height="15" rx="3" fill="currentColor" fill-opacity=".08"/><path d="m3 7 9 7 9-7M3 18l6-6m6 0 6 6"/>',
-    lake: '<circle cx="12" cy="12" r="11" fill="var(--grad)" stroke="none"/><circle cx="14.8" cy="8.3" r="3.35" fill="#ffca73" stroke="none"/><path d="M4 13q3-3 8 0t8 0M6 16.5q2-2 6 0t6 0" stroke="#fff9e9" stroke-width="1.45"/>',
     calendar: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 15h2m4 0h2"/>',
     sunny: '<circle cx="12" cy="12" r="4" fill="currentColor" fill-opacity=".18"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4"/>',
     cloudy: '<circle cx="16" cy="7" r="4" fill="var(--sun-color, #d0a15a)" fill-opacity=".4" stroke="none"/><path d="M7 19a4 4 0 1 1 .7-7.9 5.5 5.5 0 0 1 10.6 1.4A3.3 3.3 0 0 1 18 19Z" fill="currentColor" fill-opacity=".1"/>',
@@ -21,17 +20,16 @@ function lifeIcon(name, cls) {
     display: '<path d="M4 7h3m5 0h8M4 17h8m5 0h3"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/>',
     archive: '<path d="M4 8h16v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z" fill="currentColor" fill-opacity=".1"/><rect x="3" y="3" width="18" height="5" rx="2"/><path d="M10 12h4"/>',
     chart: '<path d="M3 3v18h18M8 16v-4m5 4V6m5 10V9" />',
-    spark: '<path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5Z" fill="currentColor" fill-opacity=".14"/>',
   };
-  return `<svg class="${cls || "life-icon"}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${shapes[name] || shapes.heart}</svg>`;
+  return `<svg class="${cls || "life-icon"}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${shapes[name] || shapes.heart}</svg>`;
 }
 
 function pageIntro(name) {
   const pages = {
-    quest: { label: "生活小冒险", title: "今天试点新鲜的", text: "抽一件力所能及的小事。" },
-    cooler: { label: "情绪缓冲站", title: "先缓一缓，再说", text: "写下原话，再看看另一种说法。" },
-    trivia: { label: "日常发现", title: "今天发现了什么？", text: "查一查，也可以随手收藏。" },
-    alarm: { label: "晚间小仪式", title: "把今天轻轻放下", text: "安排好作息，给明天留点期待。" },
+    quest: { label: "生活冒险", title: "今天试点新鲜的", text: "抽一件能做到的小事。" },
+    cooler: { label: "冷静一下", title: "先缓一缓，再说", text: "写下原话，换个说法。" },
+    trivia: { label: "每日新知", title: "今天发现了什么？", text: "查一查，或随机翻一条。" },
+    alarm: { label: "睡前时光", title: "把今天轻轻放下", text: "给明天留点期待。" },
   };
   const page = pages[name];
   return `<header class="page-intro">${coastline(name)}<div class="intro-copy"><p class="intro-label">${page.label}</p><h1 tabindex="-1">${page.title}</h1><p class="intro-description">${page.text}</p></div></header>`;
@@ -49,7 +47,13 @@ function coastline(sky) {
     <i class="disc"></i><i class="mist"></i><i class="ridge far"></i><i class="ridge near"></i>
     <i class="sea"></i><i class="wake"></i><i class="cape"></i>
     ${feature}
-    <div class="birds"><i></i><i></i><i></i></div></div>`;
+    <div class="birds"><i></i><i></i><i></i></div>
+    <lake-story class="sky-motion" data-story="sky" data-sky="${sky}"></lake-story></div>
+    <button type="button" class="scene-toggle" aria-label="暂停页面风景" aria-pressed="${document.documentElement.dataset?.motion==="still"}">
+      <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+        <path class="pause-scene" d="M5 4h3v12H5zm7 0h3v12h-3z"/><path class="play-scene" d="M6 3l11 7-11 7Z"/>
+      </svg>
+    </button>`;
 }
 
 // Six related weather controls with distinct silhouettes and expressions.

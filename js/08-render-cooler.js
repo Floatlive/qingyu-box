@@ -46,6 +46,7 @@ function renderCooler() {
   h += `</div><div class="tool-column">
     <section class="card pause-card">
       <h2 class="card-title">${lifeIcon("quest")}先停一分钟</h2>
+      ${lakePostcard("cooler")}
       <p class="small">想清楚最希望对方知道的一件事，再决定怎么说。离开这里做呼吸练习，回来还能接着写。</p>
       <button class="btn block" id="pause-link" onclick="openActivity('alarm')">去做呼吸练习</button>
     </section>

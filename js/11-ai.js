@@ -10,13 +10,20 @@ function moodSuggestionLabel() {
   const cfg = readAiConfig();
   return providerReady(cfg) ? "用 AI 选心情" : "本机匹配心情";
 }
+// 主动选中的灵感与当天的心情无关，清空重写或换心情时仍可参考。
+function clearReplyCue(inPlace = false) {
+  const cue = ui.weather.writingCue;
+  if (!cue || cue.mode === "prompt") return;
+  if (inPlace) dismissWritingCue(false);
+  else ui.weather.writingCue = null;
+}
 function weatherTyping(v) {
   clearLetter();
   cancelAi("weather");
   ui.weather.aiMsg = null;
   document.getElementById("weather-message")?.remove();
   ui.weather.text = v;
-  if (!v && ui.weather.writingCue) dismissWritingCue(false);
+  if (!v) clearReplyCue(true);
   const panel = document.getElementById("letter-panel");
   if (ui.weather.letterOpen && panel) panel.outerHTML = letterPanel();
   captureDraft();
@@ -42,7 +49,7 @@ async function runWeatherAi() {
   if (!providerReady(cfg)) {
     // 没配接口：回退本地关键词推断
     const w = mapMood(text, null);
-    u.writingCue = null;
+    clearReplyCue();
     u.tag = MOOD_TAGS.some((t) => t.id === w) ? w : null;
     captureDraft();
     u.aiMsg = "已按本地关键词选择心情，文字没有发送到外部服务。";
@@ -61,7 +68,7 @@ async function runWeatherAi() {
       if (byLabel) tagId = byLabel.id;
     }
     if (!MOOD_TAGS.some(t => t.id === tagId)) return false;
-    u.writingCue = null;
+    clearReplyCue();
     u.tag = tagId;
     captureDraft();
     u.aiMsg = "已选择心情。你可以点其他标签调整。";
@@ -76,7 +83,7 @@ function toggleMoodTag(id) {
   clearLetter();
   cancelAi("weather");
   ui.weather.aiMsg = null;
-  ui.weather.writingCue = null;
+  clearReplyCue();
   ui.weather.tag = ui.weather.tag === id ? null : id;
   captureDraft();
   renderWeather();
