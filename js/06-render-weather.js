@@ -29,8 +29,6 @@ const ui = {
     aiBusy: false, aiMsg: null, aiOpen: false },
   quest: { maxMinutes: 0, limit: 10, openForm: false, text: "", difficulty: "easy", minutes: "15", error: null, confirmId: null },
   cooler: { text: "", edit: "", result: null, until: null, copied: false, confirmId: null },
-  trivia: { category: "动物", name: "", preview: null, imageId: null, error: null, hit: null, miss: null, confirmId: null, customName: "", customFact: "", customError: null, customConfirm: null,
-    aiOpen: false, aiBusy: false, aiMsg: null, lastRandomId: null },
   alarm: {
     newTime: "22:00",
     newLabel: "",
@@ -85,6 +83,8 @@ function refreshShelf() {
 }
 
 function renderAll() {
+  const render = { weather: renderWeather, quest: renderQuest, cooler: renderCooler, alarm: renderAlarm };
+  if (!Object.hasOwn(render, activeTab)) activeTab = "weather";
   document.querySelectorAll(".tab").forEach((btn) => {
     btn.setAttribute("aria-current", btn.dataset.tab === activeTab ? "page" : "false");
     btn.classList.toggle("on", btn.dataset.tab === activeTab);
@@ -92,9 +92,6 @@ function renderAll() {
   document.querySelectorAll(".view").forEach((v) => {
     v.classList.toggle("active", v.dataset.view === activeTab);
   });
-  // Read images and rebuild lists only for the visible view.
-  const render = { weather: renderWeather, quest: renderQuest, cooler: renderCooler,
-    trivia: renderTrivia, alarm: renderAlarm };
   if (activeTab !== "weather") refreshShelf();
   render[activeTab]();
 }
@@ -196,9 +193,6 @@ function nextActivity(weather) {
   } else if (weather === "muggy" || weather === "fog") {
     tab = "alarm";
     label = "去入睡页做一轮呼吸练习";
-  } else if (weather === "overcast" || weather === "rain") {
-    tab = "trivia";
-    label = "换个心情，看看冷知识";
   }
   return `<button type="button" id="journal-next" onclick="openActivity('${tab}')">
     ${lifeIcon(tab)}<span>${label}</span>

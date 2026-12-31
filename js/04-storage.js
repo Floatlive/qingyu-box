@@ -1,15 +1,15 @@
 /* ==========================================================
    04-storage.js
-   存储层：localStorage、IndexedDB、AI 配置
+   存储层：本地记录、旧版数据清理、AI 配置
    ========================================================== */
 /* ============================================================
-   九、本地存储：localStorage + IndexedDB 图库
+   九、本地存储：localStorage
    ============================================================ */
 const STORAGE_KEY = "qingyu-v1";
 const DB_NAME = "qingyu";
 const DB_STORE = "images";
 
-/* AI 识图配置（仅存本机浏览器，单独的 key） */
+/* AI 配置（仅存本机浏览器，单独的 key） */
 const AI_CONFIG_KEY = "qingyu-ai-config";
 let pageConfig = null;
 function readAiConfig() {
@@ -35,114 +35,6 @@ function saveAiConfig(cfg) {
   pageConfig = next;
 }
 
-function openDb() {
-  return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, 1);
-    req.onupgradeneeded = () => {
-      const db = req.result;
-      if (!db.objectStoreNames.contains(DB_STORE)) db.createObjectStore(DB_STORE);
-    };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error || new Error("无法打开本地图库"));
-  });
-}
-
-function putImage(id, dataUrl) {
-  if (DEMO) { trialImages.set(id, dataUrl); return Promise.resolve(); }
-  return openDb().then(
-    (db) =>
-      new Promise((resolve, reject) => {
-        const tx = db.transaction(DB_STORE, "readwrite");
-        tx.objectStore(DB_STORE).put(dataUrl, id);
-        tx.oncomplete = () => {
-          db.close();
-          resolve();
-        };
-        tx.onerror = () => reject(tx.error || new Error("保存图片失败"));
-      }),
-  );
-}
-
-function getImage(id) {
-  if (DEMO) { return Promise.resolve(trialImages.get(id) || null); }
-  return openDb().then(
-    (db) =>
-      new Promise((resolve, reject) => {
-        const tx = db.transaction(DB_STORE, "readonly");
-        const req = tx.objectStore(DB_STORE).get(id);
-        req.onsuccess = () => {
-          db.close();
-          resolve(req.result || null);
-        };
-        req.onerror = () => reject(req.error || new Error("读取图片失败"));
-      }),
-  );
-}
-
-function deleteImage(id) {
-  if (DEMO) { trialImages.delete(id); return Promise.resolve(); }
-  return openDb().then(
-    (db) =>
-      new Promise((resolve, reject) => {
-        const tx = db.transaction(DB_STORE, "readwrite");
-        tx.objectStore(DB_STORE).delete(id);
-        tx.oncomplete = () => {
-          db.close();
-          resolve();
-        };
-        tx.onerror = () => reject(tx.error || new Error("删除图片失败"));
-      }),
-  );
-}
-
-function getImages(ids) {
-  const out = {};
-  return ids.reduce(
-    (chain, id) =>
-      chain.then(() =>
-        getImage(id).then((v) => {
-          if (v) out[id] = v;
-        }),
-      ),
-    Promise.resolve(),
-  ).then(() => out);
-}
-
-function compressImage(file) {
-  return new Promise((resolve, reject) => {
-    if (!file.type.startsWith("image/")) {
-      reject(new Error("请选择 jpg、png 或 webp 图片"));
-      return;
-    }
-    if (file.size > 12 * 1024 * 1024) {
-      reject(new Error("图片超过 12MB，请换一张小一些的"));
-      return;
-    }
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error("读取图片失败"));
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        const maxEdge = 640;
-        const scale = Math.min(1, maxEdge / Math.max(img.width, img.height));
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.max(1, Math.round(img.width * scale));
-        canvas.height = Math.max(1, Math.round(img.height * scale));
-        const ctx = canvas.getContext("2d");
-        if (!ctx) {
-          reject(new Error("无法处理图片"));
-          return;
-        }
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL("image/jpeg", 0.72));
-      };
-      img.onerror = () => reject(new Error("这张图片无法解析"));
-      img.src = String(reader.result || "");
-    };
-    reader.readAsDataURL(file);
-  });
-}
-
 // Keep the value we actually loaded. A stale tab must not replace newer records.
 let loadedRecords;
 function readStorage() {
@@ -165,10 +57,70 @@ function storageMessage(error) {
   return "写入失败，请检查浏览器存储权限或可用空间";
 }
 
-function writeStorage(data) {
+function replaceRecords(data) {
   if (loadedRecords === undefined) throw { code: "unreadable" };
   if ((journalStorage().getItem(STORAGE_KEY) ?? null) !== loadedRecords) throw { code: "changed" };
   const raw = JSON.stringify(data);
   journalStorage().setItem(STORAGE_KEY, raw);
   loadedRecords = raw;
+}
+
+// 旧版资料只存在原浏览器，既不进入运行状态，也不随新版备份导出。
+// 用户暂缓清理或图库暂时不可用时，普通保存仍须保留原字段，避免配图失去关联。
+function legacyRecords() {
+  if (DEMO || !loadedRecords) return {};
+  const raw = JSON.parse(loadedRecords);
+  if (raw.version > 1) return {};
+  const legacy = {};
+  for (const field of ["trivia", "customTrivia", "pendingTriviaImages"]) {
+    if (Array.isArray(raw[field]) && raw[field].length) legacy[field] = raw[field];
+  }
+  return legacy;
+}
+
+function writeStorage(data) {
+  replaceRecords({ ...data, ...legacyRecords() });
+}
+
+// 只删除旧收藏引用的图片，保留同库其他键。事务失败时下次启动重试。
+async function eraseLegacyImages(ids) {
+  const db = await new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, 1);
+    request.onerror = () => reject(request.error);
+    request.onblocked = () => reject(new Error("图库被占用"));
+    request.onsuccess = () => resolve(request.result);
+  });
+  try {
+    if (!db.objectStoreNames.contains(DB_STORE)) return;
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(DB_STORE, "readwrite");
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error);
+      for (const id of ids) tx.objectStore(DB_STORE).delete(id);
+    });
+  } finally { db.close(); }
+}
+
+async function cleanLegacyRecords(approve) {
+  const { trivia = [], customTrivia = [], pendingTriviaImages = [] } = legacyRecords();
+  const count = trivia.length + customTrivia.length;
+  if (!count && !pendingTriviaImages.length) return;
+  if (count && !approve("新版已移除每日新知。永久删除当前浏览器中的 " + count +
+      " 条旧冷知识收藏、自选条目及专属配图？日记、冒险、冷静和睡前记录不受影响。取消可暂时保留。")) return;
+  const ids = [...new Set([...pendingTriviaImages, ...trivia.map(t => t?.imageId),
+    ...customTrivia.map(t => t?.imageId)].filter(isSafeId))];
+  const raw = JSON.parse(loadedRecords);
+  delete raw.trivia;
+  delete raw.customTrivia;
+  delete raw.pendingTriviaImages;
+  if (ids.length) raw.pendingTriviaImages = ids;
+  // 先保存待清理的键。写入失败或另一页有更新时，绝不先删图。
+  replaceRecords(raw);
+  if (ids.length) {
+    await eraseLegacyImages(ids);
+    const latest = JSON.parse(loadedRecords);
+    delete latest.pendingTriviaImages;
+    replaceRecords(latest);
+  }
+  return true;
 }

@@ -169,7 +169,7 @@ function showBackupInfo() {
     ? "上次发起导出 " + date.toLocaleString("zh-CN", { hour12: false })
     : "本机暂无导出记录";
   document.getElementById("backup-info").textContent =
-    `${state.moods.length} 天心情 · ${state.questLogs.length} 次冒险 · ${state.trivia.length} 条冷知识收藏
+    `${state.moods.length} 天心情 · ${state.questLogs.length} 次冒险
 ${time}`;
 }
 
@@ -281,7 +281,7 @@ function init() {
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       if (id === readId) status.textContent = "已开始下载备份。";
     }).catch(() => {
-      if (id === readId) status.textContent = "备份导出失败，请检查本机图库是否可读取。";
+      if (id === readId) status.textContent = "备份导出失败，请检查浏览器下载权限。";
     });
   });
 
@@ -354,11 +354,13 @@ function init() {
   document.getElementById("nav-glyph-weather").outerHTML = weatherGlyph("cloudy", "glyph");
   document.getElementById("nav-glyph-quest").outerHTML = navIcon("quest", "glyph");
   document.getElementById("nav-glyph-cooler").outerHTML = navIcon("cooler", "glyph");
-  document.getElementById("nav-glyph-trivia").outerHTML = navIcon("trivia", "glyph");
   document.getElementById("nav-glyph-alarm").outerHTML = navIcon("alarm", "glyph");
 
   renderAll();
   reminderTick();
+  if (!DEMO) cleanLegacyRecords(message => window.confirm(message))
+    .then(cleaned => { if (cleaned) toast("旧冷知识和专属配图已清除"); })
+    .catch(error => toast(error.code === "changed" ? storageMessage(error) : "旧数据未清理完，请关闭其他晴雨匣页面后重新打开。"));
 }
 
 init();

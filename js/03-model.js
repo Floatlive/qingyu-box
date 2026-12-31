@@ -12,8 +12,6 @@ function emptyData() {
     customQuests: [],
     questLogs: [],
     coolerLogs: [],
-    trivia: [],
-    customTrivia: [],
     bedTasks: [],
     bedHope: { text: "", date: "" },
     alarm: {
@@ -85,20 +83,6 @@ function normalizeData(raw) {
         .map(c => ({ ...c, id: c.id || uid(), level: ["angry", "hot"].includes(c.level) ? c.level : "calm" }))
     : [];
 
-  const trivia = Array.isArray(o.trivia)
-    ? o.trivia.filter((t) =>
-        t && typeof t === "object" &&
-        isSafeId(t.id) && typeof t.name === "string" && typeof t.fact === "string")
-    : [];
-
-  const customTrivia = Array.isArray(o.customTrivia)
-    ? o.customTrivia.filter((t) =>
-        t && typeof t === "object" &&
-        isSafeId(t.id) && typeof t.name === "string" && typeof t.fact === "string")
-      .map(t => ({ ...t, category: "自选", aliases: Array.isArray(t.aliases)
-        ? t.aliases.filter(a => typeof a === "string" && a.trim()) : [] }))
-    : [];
-
   const bedTasks = Array.isArray(o.bedTasks)
     ? o.bedTasks
         .filter((t) => t && typeof t === "object" && isSafeId(t.id) && typeof t.text === "string")
@@ -143,8 +127,6 @@ function normalizeData(raw) {
     customQuests,
     questLogs,
     coolerLogs,
-    trivia,
-    customTrivia,
     bedTasks,
     bedHope,
     alarm: {
@@ -188,8 +170,6 @@ function mergeData(current, incoming) {
     customQuests: mergeById(cur.customQuests, inc.customQuests),
     questLogs: mergeById(cur.questLogs, inc.questLogs),
     coolerLogs: mergeById(cur.coolerLogs, inc.coolerLogs).slice(0, 30),
-    trivia: mergeById(cur.trivia, inc.trivia),
-    customTrivia: mergeById(cur.customTrivia, inc.customTrivia),
     bedTasks: mergeById(cur.bedTasks, inc.bedTasks).slice(0, 30),
     bedHope: cur.bedHope.text ? cur.bedHope : inc.bedHope,
     alarm: cur.alarm,

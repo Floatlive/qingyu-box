@@ -27,12 +27,12 @@ function aiSettingsPanel(view) {
     <label for="${id}-key">API 密钥</label>
     <input id="${id}-key" class="txt" type="password" autocomplete="off" value="${esc(cfg.apiKey)}"
       placeholder="输入服务商提供的密钥" oninput="ui.aiConfig.apiKey=this.value">
-    <label for="${id}-model">模型名${view === "trivia" ? "（需支持图片）" : ""}</label>
+    <label for="${id}-model">模型名</label>
     <input id="${id}-model" class="txt" value="${esc(cfg.model)}" oninput="ui.aiConfig.model=this.value">
     <label class="keep-key"><input type="checkbox" ${cfg.remember ? "checked" : ""}
       onchange="ui.aiConfig.remember=this.checked"> 在这个浏览器中记住密钥</label>
-    <p class="tiny muted">不勾选时，刷新或关闭页面后需重新输入。勾选后密钥以明文保存在本机。两页共用设置。</p>
-    <p class="tiny muted">点击发送给 AI、用 AI 选心情或 AI 自动识图时，当前文字或所选照片会发送给设置的服务商，可能产生费用。</p>
+    <p class="tiny muted">不勾选时，刷新或关闭页面后需重新输入。勾选后密钥以明文保存在本机。</p>
+    <p class="tiny muted">点击发送给 AI 或用 AI 选心情时，当前文字和所选心情会发送给设置的服务商，可能产生费用。</p>
     <button class="btn primary block" onclick="applyAiSettings('${view}')">保存设置</button>
     <button class="btn ghost block" onclick="applyAiSettings('${view}', true)">清除密钥</button>
   </div>`;
@@ -70,13 +70,10 @@ function applyAiSettings(view, forget = false) {
     saveAiConfig(next);
     clearLetter();
     ui.aiConfig = readAiConfig();
-    for (const name of ["weather", "trivia"]) {
-      cancelAi(name);
-      ui[name].aiOpen = false;
-      ui[name].aiMsg = null;
-      const oldKey = document.getElementById(name + "-setting-key");
-      if (oldKey) oldKey.value = "";
-    }
+    cancelAi(view);
+    u.aiOpen = false;
+    const oldKey = document.getElementById(view + "-setting-key");
+    if (oldKey) oldKey.value = "";
     u.aiMsg = forget ? "密钥已清除。" : next.remember && next.apiKey
       ? "设置已保存，密钥已记在本机。" : "设置已保存。密钥仅在当前页面有效。";
   } catch {
@@ -88,7 +85,6 @@ function applyAiSettings(view, forget = false) {
 function renderAiView(view) {
   if (activeTab !== view) return;
   if (view === "weather") renderWeather();
-  else renderTrivia();
 }
 
 // Only the request still attached to this editor may apply a result.
@@ -105,10 +101,10 @@ function cancelAi(view, announce = false) {
     u.aiMsg = "已停止等待结果。";
     renderAiView(view);
   } else {
-    const btn = document.getElementById(view === "weather" ? "weather-ai" : "trivia-ai");
+    const btn = document.getElementById("weather-ai");
     if (btn) {
       btn.disabled = false;
-      btn.textContent = view === "weather" ? moodSuggestionLabel() : "AI 自动识图";
+      btn.textContent = moodSuggestionLabel();
     }
   }
 }

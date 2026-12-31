@@ -152,29 +152,6 @@ function coolerLogDelete(id) {
   }
 }
 
-function saveTriviaFav(input) {
-  state = Object.assign({}, state, {
-    trivia: [
-      {
-        id: uid(),
-        name: input.name,
-        category: input.category,
-        fact: input.fact,
-        date: todayKey(),
-        imageId: input.imageId,
-      },
-    ].concat(state.trivia),
-  });
-  return commit();
-}
-
-function removeTrivia(id) {
-  const item = state.trivia.find((t) => t.id === id);
-  state = Object.assign({}, state, { trivia: state.trivia.filter((t) => t.id !== id) });
-  if (!commit()) return;
-  if (item && item.imageId && !state.trivia.some(t => t.imageId === item.imageId)) deleteImage(item.imageId).catch(() => {});
-}
-
 function setAlarmClock(patch) {
   state = Object.assign({}, state, {
     alarm: Object.assign({}, state.alarm, patch),
@@ -224,19 +201,11 @@ function markFired(keys) {
   commit(false);
 }
 
-function exportBundle() {
-  const snapshot = state;
-  const ids = snapshot.trivia.map((t) => t.imageId).filter(Boolean);
-  return getImages(ids).then((images) =>
-    JSON.stringify(
-      { app: "晴雨匣", version: 1, exportedAt: new Date().toISOString(), data: snapshot, images },
-      null,
-      2,
-    ),
-  );
+async function exportBundle() {
+  return JSON.stringify({ app: "晴雨匣", version: 1, exportedAt: new Date().toISOString(), data: state }, null, 2);
 }
 
-const backupLists = ["moods", "customQuests", "questLogs", "coolerLogs", "trivia", "customTrivia", "bedTasks"];
+const backupLists = ["moods", "customQuests", "questLogs", "coolerLogs", "bedTasks"];
 
 // 只向用户提供完整、有效的作息设置。缺字段时不能将默认值当成备份内容。
 function hasRestorableSchedule(alarm) {
@@ -268,10 +237,6 @@ function readBackup(text) {
   }
   if (bundle.version > 1 || source.version > 1) return { error: "备份格式较新，请使用新版晴雨匣打开。" };
   const data = normalizeData(source);
-  const images =
-    bundle && typeof bundle === "object" && bundle.images && typeof bundle.images === "object"
-      ? bundle.images
-      : {};
   const count = obj => backupLists.reduce((n, k) => n + (Array.isArray(obj[k]) ? obj[k].length : 0), 0);
   if (count(source) && !count(data)) return { error: "未找到有效记录，原数据未变更。" };
   const next = mergeData(state, data);
@@ -284,70 +249,37 @@ function readBackup(text) {
   if (conflicts) summary.push(`${conflicts} 条同日心情将跳过，已有记录优先。`);
   if (retained) summary.push(`${retained} 条其他记录重复或超出容量，将跳过。`);
   if (skipped) summary.push(`${skipped} 条无效或超出上限的记录将跳过。`);
-  const missing = next.trivia.slice(state.trivia.length)
-    .filter(t => t.imageId && !backupImage(images[t.imageId])).length;
-  if (missing) summary.push(`${missing} 条收藏缺少可用图片，仅导入文字。`);
+  if (source.trivia?.length || source.customTrivia?.length || bundle.images && Object.keys(bundle.images).length) {
+    summary.push("已跳过旧版冷知识和配图。");
+  }
   const canRestore = hasRestorableSchedule(source.alarm);
   if (source.alarm && !canRestore) summary.push("备份中的作息或提醒不完整，保留本机设置。");
-  return { data, images, canRestore, summary: summary.join("") };
+  return { data, canRestore, summary: summary.join("") };
 }
 
-function backupImage(url) {
-  return typeof url === "string" && /^data:image\/(?:jpeg|png|webp|gif);base64,[a-z0-9+/]+={0,2}$/i.test(url);
-}
-
-function importBundle(text, restoreSchedule = false) {
-  const { data, images, canRestore, error } = readBackup(text);
-  if (error) return Promise.resolve(error);
-  if (restoreSchedule && !canRestore) return Promise.resolve("无法恢复此备份的作息和提醒，未修改记录。");
-  // Only restore images referenced by new favorites. Never overwrite local image keys.
-  const existing = new Set(state.trivia.map(item => item.id));
-  const restored = new Map();
-  const tasks = [];
-  for (const item of data.trivia) {
-    if (existing.has(item.id)) continue;
-    existing.add(item.id);
-    const key = item.imageId;
-    if (!key) continue;
-    const url = images[key];
-    if (!backupImage(url)) {
-      item.imageId = null;
-      continue;
-    }
-    if (!restored.has(key)) {
-      const target = uid();
-      restored.set(key, target);
-      tasks.push(putImage(target, url));
-    }
-    item.imageId = restored.get(key);
+async function importBundle(text, restoreSchedule = false) {
+  const { data, canRestore, error } = readBackup(text);
+  if (error) return error;
+  if (restoreSchedule && !canRestore) return "无法恢复此备份的作息和提醒，未修改记录。";
+  const next = mergeData(state, data);
+  // 作息与记录一起提交。保留本机作息时，过去的备份不能抑制本机提醒。
+  if (restoreSchedule) next.alarm = data.alarm;
+  else next.fired = state.fired;
+  try {
+    writeStorage(next);
+  } catch (error) {
+    return storageMessage(error);
   }
-  return Promise.allSettled(tasks).then(async results => {
-    const cleanup = () => Promise.allSettled([...restored.values()].map(id => deleteImage(id)));
-    if (results.some(r => r.status === "rejected")) {
-      await cleanup();
-      return "图片导入失败，未合并记录。请检查可用空间。";
-    }
-    const next = mergeData(state, data);
-    // 作息与记录一起提交。保留本机作息时，过去的备份不能抑制本机提醒。
-    if (restoreSchedule) next.alarm = data.alarm;
-    else next.fired = state.fired;
-    try {
-      writeStorage(next);
-    } catch (error) {
-      await cleanup();
-      return storageMessage(error);
-    }
-    const date = ui.weather.editDate;
-    ui.weather.removed = null;
-    if (!state.moods.some(m => m.date === date) && next.moods.some(m => m.date === date)) resetEditor();
-    if (ui.alarm.hopeInput === state.bedHope.text) ui.alarm.hopeInput = next.bedHope.text;
-    if (restoreSchedule) {
-      ui.alarm.deleteReminderId = null;
-      ui.alarm.notice = null;
-    }
-    state = committed = next;
-    questNote = "备份已合并进来，原有内容没有被清掉。";
-    renderAll();
-    return null;
-  });
+  const date = ui.weather.editDate;
+  ui.weather.removed = null;
+  if (!state.moods.some(m => m.date === date) && next.moods.some(m => m.date === date)) resetEditor();
+  if (ui.alarm.hopeInput === state.bedHope.text) ui.alarm.hopeInput = next.bedHope.text;
+  if (restoreSchedule) {
+    ui.alarm.deleteReminderId = null;
+    ui.alarm.notice = null;
+  }
+  state = committed = next;
+  questNote = "备份已合并进来，原有内容没有被清掉。";
+  renderAll();
+  return null;
 }

@@ -39,14 +39,14 @@ test("import merge keeps only one mood per date", () => {
 
 test("normalization rejects IDs that cannot be safely embedded in handlers", () => {
   const normalized = normalizeData({
-    customTrivia: [
-      { id: "x');globalThis.injected=true;//", name: "item", fact: "fact" },
-      { id: "safe-id_123", name: "safe", fact: "fact" },
+    customQuests: [
+      { id: "x');globalThis.injected=true;//", text: "item", difficulty: "easy" },
+      { id: "safe-id_123", text: "safe", difficulty: "easy" },
     ],
   });
 
   assert.deepEqual(
-    Array.from(normalized.customTrivia, (item) => item.id),
+    Array.from(normalized.customQuests, (item) => item.id),
     ["safe-id_123"],
   );
 });

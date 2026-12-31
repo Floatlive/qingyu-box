@@ -94,14 +94,18 @@ test('a full cooler log keeps local entries on import',()=>{
   const run=app();
   assert.equal(run(`mergeData({coolerLogs:Array.from({length:30},(_,i)=>({id:'c'+i,rewritten:'x'}))},{coolerLogs:[{id:'old',rewritten:'y'}]}).coolerLogs[0].id`),'c0');
 });
-test('image restore skips unrelated files and protects local images',async()=>{
+test("旧版混合备份只合并仍在使用的数据，导出不含图片或旧条目",async()=>{
   const run=app();
-  await run(`state.trivia=[{id:'a',name:'a',fact:'a',imageId:'local'}];
-    const saved=[];putImage=async id=>saved.push(id);
-    importBundle(JSON.stringify({data:{trivia:[{id:'b',name:'b',fact:'b',imageId:'local'}]},images:{local:'data:image/jpeg;base64,AAAA',extra:'data:image/jpeg;base64,AAAA'}}))`);
-  assert.equal(run('saved.length'),1);
-  assert.notEqual(run('saved[0]'),'local');
-  assert.equal(run('state.trivia[1].imageId'),run('saved[0]'));
+  const result=await run(`importBundle(JSON.stringify({data:{
+    moods:[{date:todayKey(),id:"m",text:"保留日记",weather:"rain",comment:""}],
+    trivia:[{id:"t",name:"旧收藏",fact:"内容",imageId:"local"}],customTrivia:[{id:"a",name:"旧自选",fact:"内容"}]
+  },images:{local:"data:image/jpeg;base64,AAAA"}}))`);
+  assert.equal(result,null);
+  const saved=await run("exportBundle()");
+  assert.match(saved,/保留日记/);
+  assert.doesNotMatch(saved,/trivia|customTrivia|images|旧收藏|旧自选|base64/);
+  assert.equal(run("typeof TRIVIA"),"undefined");
+  assert.equal(run("typeof runAiRecognize"),"undefined");
 });
 
 test('app name is stable and backups exclude drafts and provider settings',async()=>{
@@ -191,15 +195,36 @@ test('conflicting drafts and unreadable records are not overwritten',()=>{
   assert.match(first('document.getElementById("toast").textContent'),/无法读取/);
 });
 
-test('failed import cleans up only the staged images and leaves data unchanged',async()=>{
-  const run=app();
-  const error=await run(`const staged=[],removed=[];
-    putImage=async id=>staged.push(id);deleteImage=async id=>removed.push(id);
-    localStorage.setItem=()=>{throw Error("full")};
-    importBundle(JSON.stringify({data:{trivia:[{id:'a',name:'a',fact:'a',imageId:'local'}]},images:{local:'data:image/jpeg;base64,AAAA'}}))`);
-  assert.match(error,/写入失败/);
-  assert.equal(run('state.trivia.length'),0);
-  assert.equal(run('removed.length===1 && removed[0]===staged[0] && removed[0]!=="local"'),true);
+test("图库清理失败时保留去重后的待删除键，重开后重试，不回滚新日记",async()=>{
+  const store=new Map();
+  const old={version:1,moods:[],trivia:[{imageId:"a"},{imageId:"a"},null],customTrivia:[{imageId:"b"}]};
+  store.set("qingyu-v1",JSON.stringify(old));
+  const run=app(store);
+  await assert.rejects(run('eraseLegacyImages=async()=>{throw Error("blocked")};cleanLegacyRecords(()=>true)'),/blocked/);
+  run("weatherTyping('今天');submitMood()");
+  const raw=JSON.parse(store.get("qingyu-v1"));
+  assert.deepEqual(raw.pendingTriviaImages,["a","b"]);
+  assert.ok(!("trivia" in raw));
+  assert.doesNotMatch(await run("exportBundle()"),/pendingTriviaImages/);
+  const next=app(store);
+  await next('let removed;eraseLegacyImages=async ids=>{removed=ids};cleanLegacyRecords(()=>{throw Error("已确认")})');
+  assert.deepEqual([...next("removed")],["a","b"]);
+  assert.doesNotMatch(store.get("qingyu-v1"),/trivia|Trivia/);
+  assert.equal(next("state.moods[0].text"),"今天");
+});
+
+test("旧数据清理拒绝覆盖其他页面的新记录，存储失败也不删图",async()=>{
+  for(const stale of [true,false]){
+    const store=new Map([["qingyu-v1",JSON.stringify({version:1,moods:[],trivia:[{imageId:"x"}]})]]);
+    const run=app(store);
+    run('let touched=false;eraseLegacyImages=async()=>{touched=true}');
+    if(stale) store.set("qingyu-v1",store.get("qingyu-v1")+" ");
+    else run('localStorage.setItem=()=>{throw Error("full")}');
+    const raw=store.get("qingyu-v1");
+    await assert.rejects(run('cleanLegacyRecords(()=>true)'));
+    assert.equal(store.get("qingyu-v1"),raw);
+    assert.equal(run("touched"),false);
+  }
 });
 
 test('local mood rules respect negation, later clauses and manual choices',()=>{
@@ -264,15 +289,19 @@ test('timeout aborts a request, permits retry and ignores a late result',async()
   assert.equal(run('ui.weather.aiBusy'),false);
 });
 
-test('manual trivia changes cancel an in-flight image suggestion',async()=>{
-  const run=app();
-  await run(`${config};ui.trivia.preview="data:image/png;base64,AAAA";let signal;
-    globalThis.fetch=async (url,opt)=>{signal=opt.signal;return {ok:true,json:async()=>({
-      choices:[{message:{content:JSON.stringify({name:"猫",fact:"内容"})}}]})}};
-    const pending=runAiRecognize();changeTriviaName("手动");pending`);
-  assert.equal(run('signal.aborted'),true);
-  assert.equal(run('ui.trivia.name'),'手动');
-  assert.equal(run('ui.trivia.hit'),null);
+test("清理只影响本机旧知识数据，取消与试玩均不删个人数据",async()=>{
+  const old={version:1,moods:[],trivia:[{imageId:"photo"}],customTrivia:[{name:"猫"}]};
+  const store=new Map([["qingyu-v1",JSON.stringify(old)]]);
+  await app(store,true)('cleanLegacyRecords(()=>{throw Error("试玩不应清理")})');
+  const run=app(store);
+  await run('cleanLegacyRecords(()=>false)');
+  run('weatherTyping("雨");submitMood()');
+  const saved=JSON.parse(store.get("qingyu-v1"));
+  assert.deepEqual(saved.trivia,old.trivia);
+  assert.deepEqual(saved.customTrivia,old.customTrivia);
+  await run('eraseLegacyImages=async()=>{};cleanLegacyRecords(()=>true)');
+  delete saved.trivia;delete saved.customTrivia;
+  assert.deepEqual(JSON.parse(store.get("qingyu-v1")),saved);
 });
 
 test('offline mode matches locally and a network error retains the input',async()=>{
@@ -286,27 +315,27 @@ test('offline mode matches locally and a network error retains the input',async(
   assert.equal(run('ui.weather.text'),'不开心');
 });
 
-test('backup preview counts changes, flags missing images and never writes',()=>{
+test('旧备份预览排除已移除数据并说明跳过的内容',()=>{
   const run=app();
   run("weatherTyping('本机');submitMood()");
-  const result=run(`const local=state.moods[0];let imageWrites=0;putImage=async()=>{imageWrites++};
+  const result=run(`const local=state.moods[0];
     readBackup(JSON.stringify({app:'晴雨匣',data:{moods:[local,{...local,date:addDays(todayKey(),-1)}],
       trivia:[{id:'a',name:'例子',fact:'内容',imageId:'missing'}]}}))`);
-  assert.match(result.summary,/新增 1 天心情、1 条其他/);
+  assert.match(result.summary,/新增 1 天心情、0 条其他/);
   assert.match(result.summary,/1 条同日/);
-  assert.match(result.summary,/缺少可用图片/);
+  assert.match(result.summary,/已跳过旧版冷知识/);
   assert.equal(run('state.moods.length'),1);
-  assert.equal(run('imageWrites'),0);
+  assert.equal(run('state.trivia'),undefined);
   assert.match(run('readBackup(JSON.stringify({moods:[],version:2})).error'),/较新/);
 });
 
-test('valid old trivia and adventures can be used despite missing optional fields',async()=>{
+test('忽略旧自选条目，保留缺少可选字段的冒险',async()=>{
   const run=app();
   await run(`importBundle(JSON.stringify({
     customTrivia:[{name:"书",id:"a",fact:"记录"}],
     questLogs:[{id:"q",text:"散步",date:todayKey(),status:"done"}]
   }))`);
-  assert.equal(run('lookupTrivia("不存在","自选",state.customTrivia)'),null);
+  assert.equal(run('state.customTrivia'),undefined);
   run('renderQuest()');
   assert.match(run('reviewHtml()'),/有 1 天完成了小冒险，其中 0 天/);
   run('weatherTyping("散步");submitMood()');
@@ -422,7 +451,7 @@ test('optional details follow a dated draft, saved favorite, edit and backup',as
   assert.equal(run('ui.weather.intensity'),null);
   run('editJournalDay(todayKey());weatherTyping("散步");submitMood()');
   assert.equal(run('state.moods[0].favorite'),true);
-  const backup=await run('getImages=async()=>({});exportBundle()');
+  const backup=await run('exportBundle()');
   run=app();
   await run(`importBundle(${JSON.stringify(backup)})`);
   assert.equal(run('state.moods[0].cause'),'工作');
@@ -469,16 +498,15 @@ test('legacy data remains editable and a failed favorite write rolls back',()=>{
   assert.match(run('document.getElementById("toast").textContent'),/写入失败/);
 });
 
-test('daily fact is stable, saved once and independent from a selected photo',()=>{
+test("导航和心情推荐只指向四个可用页面，旧入口安全返回日记",()=>{
   const run=app();
-  run(`activeTab='trivia';ui.trivia.imageId='selected';saveDailyTrivia();saveDailyTrivia()`);
-  assert.equal(run('state.trivia.length'),1);
-  assert.equal(run('state.trivia[0].fact'),run('pick(TRIVIA,todayKey()).fact'));
-  assert.equal(run('state.trivia[0].imageId'),null);
-  assert.equal(run('ui.trivia.imageId'),'selected');
-  run('state.trivia[0].imageId="selected";let erased=false;deleteImage=async()=>{erased=true};clearTriviaPhoto()');
-  assert.equal(run("erased"),false);
-  assert.equal(run('ui.trivia.imageId'),null);
+  assert.deepEqual([...html.matchAll(/data-tab="(\w+)"/g)].map(m=>m[1]),["weather","quest","cooler","alarm"]);
+  assert.doesNotMatch(html,/data-view="trivia"|nav-glyph-trivia|09-render-trivia/);
+  for(const sky of run("WEATHERS.map(w=>w.id)")){
+    assert.match(run(`nextActivity("${sky}")`),/openActivity\('(quest|cooler|alarm)'\)/);
+  }
+  run('activeTab="trivia";renderAll()');
+  assert.equal(run('activeTab'),"weather");
 });
 
 test('rolling review uses local calendar dates through year changes and leap day',()=>{
@@ -653,7 +681,7 @@ test('a failed audio device does not suppress the alert or its notification',()=
   assert.equal(run('readStorage().fired.length'),1);
 });
 
-test('the demo keeps records, drafts, preferences and images out of personal storage',async()=>{
+test('the demo keeps records, drafts and preferences out of personal storage',async()=>{
   const db=new Map([['qingyu-ai-config',JSON.stringify({apiKey:'private-test'})],['qingyu-palette','iris']]);
   const normal=app(db);
   normal("weatherTyping('个人日记');submitMood();weatherTyping('个人草稿')");
@@ -665,12 +693,9 @@ test('the demo keeps records, drafts, preferences and images out of personal sto
   assert.equal(run('state.alarm.reminders.some(r=>r.enabled)'),false);
   run('journalStorage().setItem("qingyu-palette","lake");tryExample();submitMood()');
   assert.equal(run("state.moods.length"),14);
-  await run("putImage('demo-photo','sample')");
-  assert.equal(await run("getImage('demo-photo')"),"sample");
   assert.deepEqual([...db],before);
   const reset=app(db,true);
   assert.equal(reset("state.moods.length"),13);
-  assert.equal(await reset("getImage('demo-photo')"),null);
   assert.equal(app(db)("ui.weather.text"),'个人草稿');
 });
 
@@ -1174,9 +1199,21 @@ test('model follow-up is escaped, ephemeral and excluded from the next model inp
   assert.doesNotMatch(run('sent[1].opt.body'),/追问标记/);
   assert.equal(JSON.parse(run("JSON.parse(sent[1].opt.body).messages[1].content")).text,"明天发言，先讲故事");
 });
-test("五个页面都有内嵌风景，回信只按手选天气取景",()=>{
+test("工具页横幅使用页面文案，装饰节点中没有误插的导航图标",()=>{
+  for(const demo of [true,false]){
+    const run=app(new Map(),demo);
+    for(const [key,title] of Object.entries({quest:"生活冒险",cooler:"冷静一下",alarm:"睡前时光"})){
+      const intro=run(`pageIntro("${key}")`);
+      assert.doesNotMatch(intro,/undefined|\bnull\b|NaN|\[object Object\]/,key);
+      assert.ok(intro.includes(title),key);
+      assert.match(intro,/<h1[^>]*>[^<]+<\/h1>/);
+      assert.doesNotMatch(intro,/<div class="coast"[^]*?<path[^]*?<lake-story/);
+    }
+  }
+});
+test("四个页面都有内嵌风景，回信只按手选天气取景",()=>{
   const run=app(new Map(),true);
-  for(const key of ["weather","quest","cooler","trivia","alarm"]){
+  for(const key of ["weather","quest","cooler","alarm"]){
     run('activeTab="'+key+'";renderAll()');
     const markup=run('document.getElementById("view-'+key+'").innerHTML');
     assert.ok(markup.includes('class="sky-motion"'),key);
@@ -1187,7 +1224,6 @@ test("五个页面都有内嵌风景，回信只按手选天气取景",()=>{
   assert.equal(run('lakeStoryScene("letter","rain",false)'),"rain");
   assert.equal(run('lakeStoryScene("alarm","alarm",false)'),"stars");
   assert.equal(run('lakeStoryScene("quest","quest",false)'),"dawn");
-  assert.equal(run('lakeStoryScene("trivia","trivia",true)'),"stars");
 });
 
 test("七日心情曲线在缺失记录或未填强度处断开",()=>{

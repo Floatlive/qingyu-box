@@ -42,7 +42,6 @@ function memoryStore() {
   };
 }
 const trialStore = DEMO ? memoryStore() : null;
-const trialImages = DEMO ? new Map() : null;
 function journalStorage() {
   return trialStore || localStorage;
 }

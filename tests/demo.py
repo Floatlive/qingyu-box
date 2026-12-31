@@ -20,9 +20,14 @@ with sync_playwright() as pw:
     assert page.locator("#data-btn").is_hidden()
     assert page.locator('meta[http-equiv="Content-Security-Policy"]').count() == 1
 
+    assert page.locator("#tabbar button").count() == 4
+    assert page.locator("#view-trivia,[data-tab=trivia]").count() == 0
     def tab(name):
         page.click(f'.tab[data-tab="{name}"]')
         assert page.locator(f"#view-{name}").is_visible()
+        assert page.locator(".view.active h1").inner_text().strip()
+        assert not any(t in page.inner_text(".view.active") for t in ("undefined", "[object Object]", "NaN", "null")), name
+        assert page.locator(".view.active .coast > path").count() == 0
 
     # 直接对比画布帧，覆盖系统减少动效、手动静止、隐私遮挡、切页和恢复。
     def moving(selector):
@@ -75,7 +80,7 @@ with sync_playwright() as pw:
     assert frame == page.locator(sky+" canvas").evaluate("el=>el.toDataURL()")
     page.click("#cover-close")
     assert moving(sky)
-    for name in ["quest", "cooler", "trivia", "alarm"]:
+    for name in ["quest", "cooler", "alarm"]:
         tab(name)
         assert moving(".view.active .postcard"), name
     tab("weather")
@@ -93,7 +98,7 @@ with sync_playwright() as pw:
     page.emulate_media(reduced_motion="reduce")
     page.reload()
     assert page.locator("html").get_attribute("data-scenery") == "pixel"
-    print("纸船图标、场景配色、固定问题、四张工具明信片、遮挡和停止动效通过")
+    print("纸船图标、场景配色、固定问题、三张工具明信片、遮挡和停止动效通过")
 
     sizes = [(320, 740), (375, 768), (390, 844), (768, 1024), (860, 820),
              (1024, 768), (1280, 800), (1440, 900), (1920, 1080)]
@@ -109,10 +114,10 @@ with sync_playwright() as pw:
                 return [r.top+2,r.top+r.height/2,r.bottom-2].every(
                     y=>el.contains(document.elementFromPoint(x,y)));
             }"""), (width, height, selector)
-        for name in ["quest", "cooler", "trivia", "alarm", "weather"]:
+        for name in ["quest", "cooler", "alarm", "weather"]:
             tab(name)
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), (width, name)
-    print("五个页面和首屏试玩入口通过", sizes)
+    print("四个页面和首屏试玩入口通过", sizes)
 
     for width in [320, 1280]:
         page.set_viewport_size({"width": width, "height": 820})
@@ -143,9 +148,6 @@ with sync_playwright() as pw:
         tab("cooler")
         page.click("#cooler-submit")
         assert page.input_value("#cooler-edit")
-        tab("trivia")
-        page.click("#save-daily")
-        assert page.locator("#save-daily").is_disabled()
         tab("alarm")
         page.click("#breathing button")
         assert page.locator("#breath-orb").is_visible()
@@ -154,7 +156,7 @@ with sync_playwright() as pw:
         page.click("#display-btn")
         page.check('input[value="large"]')
         page.click("#display-close")
-        for name in ["quest", "cooler", "trivia", "alarm", "weather"]:
+        for name in ["quest", "cooler", "alarm", "weather"]:
             tab(name)
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), (width, name, "夜间大字")
         page.once("dialog", lambda d: d.accept())
@@ -166,5 +168,5 @@ with sync_playwright() as pw:
     assert not errors, errors
     assert set(requests) <= {"file", "data", "blob"}, requests
     assert requests.count("file") == 4, "除首次加载、刷新与两次重置外，不应读取任何外部文件"
-    print("离线试玩、冒险、回信、日记、湖景、改写、收藏、呼吸、夜间大字和重置通过")
+    print("离线试玩、冒险、回信、日记、湖景、改写、呼吸、夜间大字和重置通过")
     browser.close()

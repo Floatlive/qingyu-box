@@ -11,11 +11,9 @@ function lifeIcon(name, cls) {
     fog: '<path d="M5 6h14M3 10h13m3 0h2M6 14h15M3 18h14"/><circle cx="19" cy="18" r="1" fill="currentColor" stroke="none"/>',
     quest: '<path d="M9 16C7 14 4 11 4 8a8 7 0 0 1 16 0c0 3-3 6-5 8Z" fill="currentColor" fill-opacity=".08"/><path d="M12 1Q6 8 11 16m1-15q6 7 1 15M10 19h4v3h-4z"/>',
     cooler: '<path d="M12 18C5 18 2 14 2 8c3 0 6 2 7 4m6 0c1-2 4-4 7-4q0 10-10 10Z" fill="currentColor" fill-opacity=".09"/><path d="M12 18Q5 11 12 3q7 8 0 15ZM6 21h12"/>',
-    trivia: '<path d="m4 10 13-7 3 7-14 5Z" fill="currentColor" fill-opacity=".1"/><path d="m16 2 5 9M4 12l-2 1 1 3 2-1m7-2-5 8m5-8 5 8m-5-8v7"/>',
     alarm: '<path d="M20.5 14A8.5 8.5 0 0 1 10 3.5 8.5 8.5 0 1 0 20.5 14Z" fill="currentColor" fill-opacity=".16"/><path d="M18 2v4m-2-2h4"/>',
     heart: '<path d="M20.8 5.6c-2-2.2-5.2-2-7.2.2L12 7.5l-1.6-1.7C8.4 3.6 5.2 3.4 3.2 5.6c-2 2.2-1.4 5.3.6 7.3L12 21l8.2-8.1c2-2 2.6-5.1.6-7.3Z" fill="currentColor" fill-opacity=".12"/>',
     note: '<rect x="5" y="3" width="15" height="19" rx="3" fill="currentColor" fill-opacity=".1"/><path d="M9 3v19M3 7h4m-4 5h4m-4 5h4m6-9h4m-4 4h4m-4 4h2"/>',
-    photo: '<rect x="3" y="3" width="18" height="18" rx="4" fill="currentColor" fill-opacity=".08"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 5-5 4 4 4-6 5 7"/>',
     hidden: '<path d="M3 3l18 18M10 5.3c.7-.2 1.3-.3 2-.3 6 0 10 7 10 7s-1 1.8-3 3.7M6.3 6.5A20 20 0 0 0 2 12s4 7 10 7a10 10 0 0 0 5.6-1.9M10 10a3 3 0 0 0 4 4"/>',
     display: '<path d="M4 7h3m5 0h8M4 17h8m5 0h3"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/>',
     archive: '<path d="M4 8h16v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z" fill="currentColor" fill-opacity=".1"/><rect x="3" y="3" width="18" height="5" rx="2"/><path d="M10 12h4"/>',
@@ -26,21 +24,19 @@ function lifeIcon(name, cls) {
 
 function pageIntro(name) {
   const pages = {
-    quest: '<path d="M9 16C7 14 4 11 4 8a8 7 0 0 1 16 0c0 3-3 6-5 8Z" fill="currentColor" fill-opacity=".08"/><path d="M12 1Q6 8 11 16m1-15q6 7 1 15M10 19h4v3h-4z"/>',
-    cooler: '<path d="M12 18C5 18 2 14 2 8c3 0 6 2 7 4m6 0c1-2 4-4 7-4q0 10-10 10Z" fill="currentColor" fill-opacity=".09"/><path d="M12 18Q5 11 12 3q7 8 0 15ZM6 21h12"/>',
-    trivia: '<path d="m4 10 13-7 3 7-14 5Z" fill="currentColor" fill-opacity=".1"/><path d="m16 2 5 9M4 12l-2 1 1 3 2-1m7-2-5 8m5-8 5 8m-5-8v7"/>',
-    alarm: { label: "睡前时光", title: "把今天轻轻放下", text: "给明天留点期待。" },
+    quest: ["生活冒险", "抽一件今天能做的小事。"],
+    cooler: ["冷静一下", "写下原话，换个说法。"],
+    alarm: ["睡前时光", "给明天留点期待。"],
   };
-  const page = pages[name];
-  return `<header class="page-intro">${coastline(name)}<div class="intro-copy"><p class="intro-label">${page.label}</p><h1 tabindex="-1">${page.title}</h1><p class="intro-description">${page.text}</p></div></header>`;
+  const [title, description] = pages[name];
+  return `<header class="page-intro">${coastline(name)}<div class="intro-copy"><h1 tabindex="-1">${title}</h1><p class="intro-description">${description}</p></div></header>`;
 }
 
 // The decorative horizon shares the selected mood, never the text of a journal.
 function coastline(sky) {
   const feature = {
-    quest: '<path d="M9 16C7 14 4 11 4 8a8 7 0 0 1 16 0c0 3-3 6-5 8Z" fill="currentColor" fill-opacity=".08"/><path d="M12 1Q6 8 11 16m1-15q6 7 1 15M10 19h4v3h-4z"/>',
-    cooler: '<path d="M12 18C5 18 2 14 2 8c3 0 6 2 7 4m6 0c1-2 4-4 7-4q0 10-10 10Z" fill="currentColor" fill-opacity=".09"/><path d="M12 18Q5 11 12 3q7 8 0 15ZM6 21h12"/>',
-    trivia: '<path d="m4 10 13-7 3 7-14 5Z" fill="currentColor" fill-opacity=".1"/><path d="m16 2 5 9M4 12l-2 1 1 3 2-1m7-2-5 8m5-8 5 8m-5-8v7"/>',
+    quest: '<div class="balloon"><i></i></div><div class="balloon distant"><i></i></div>',
+    cooler: '<i class="sail"></i><i class="sail distant"></i>',
     alarm: '<div class="cabin"><i></i></div><i class="pine"></i><i class="pine twin"></i>'
   }[sky] || '<div class="beacon"><i></i><b></b></div><i class="pine"></i><i class="pine twin"></i><i class="sail"></i>';
   return `<div class="coast" data-sky="${sky}" aria-hidden="true">

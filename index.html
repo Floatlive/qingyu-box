@@ -6,9 +6,9 @@
 <meta name="theme-color" content="#f5f6f3" />
 <title>晴雨匣</title>
 <link rel="icon" type="image/svg+xml" href="assets/qingyu.svg" />
-<link rel="stylesheet" href="css/style.css?v=2.10.1" />
-<link rel="stylesheet" href="css/landscape.css?v=2.10.1" />
-<link rel="stylesheet" href="css/lakeside.css?v=2.10.1" />
+<link rel="stylesheet" href="css/style.css?v=2.10.2" />
+<link rel="stylesheet" href="css/landscape.css?v=2.10.2" />
+<link rel="stylesheet" href="css/lakeside.css?v=2.10.2" />
 </head>
 <body>
 <div id="app">
@@ -25,7 +25,6 @@
       <button class="tab" data-tab="weather" type="button"><span class="glyph" id="nav-glyph-weather"></span><span class="compact">心情</span><span class="wide">心情日记</span></button>
       <button class="tab" data-tab="quest" type="button"><span class="glyph" id="nav-glyph-quest"></span><span class="compact">冒险</span><span class="wide">生活冒险</span></button>
       <button class="tab" data-tab="cooler" type="button"><span class="glyph" id="nav-glyph-cooler"></span><span class="compact">冷静</span><span class="wide">冷静一下</span></button>
-      <button class="tab" data-tab="trivia" type="button"><span class="glyph" id="nav-glyph-trivia"></span><span class="compact">冷知识</span><span class="wide">每日新知</span></button>
       <button class="tab" data-tab="alarm" type="button"><span class="glyph" id="nav-glyph-alarm"></span><span class="compact">入睡</span><span class="wide">睡前时光</span></button>
     </nav>
     <nav class="shelf" aria-label="日记快捷入口">
@@ -47,7 +46,6 @@
     <section class="view" data-view="weather" id="view-weather"></section>
     <section class="view" data-view="quest" id="view-quest"></section>
     <section class="view" data-view="cooler" id="view-cooler"></section>
-    <section class="view" data-view="trivia" id="view-trivia"></section>
     <section class="view" data-view="alarm" id="view-alarm"></section>
   </main>
 </div>
@@ -101,10 +99,10 @@
 <!-- 数据导入导出 -->
 <dialog class="modal" id="data-modal" aria-labelledby="backup-title">
     <h3 id="backup-title">数据备份</h3>
-    <p class="tiny muted">晴雨匣 v2.10.1</p>
+    <p class="tiny muted">晴雨匣 v2.10.2</p>
     <p class="small backup-info" id="backup-info"></p>
     <p class="small">记录保存在当前浏览器。更换设备或文件位置前，请先导出备份。</p>
-    <p class="small muted">备份含正式记录和图片，不含本机草稿、AI 设置和密钥。导入时会合并记录，同一天的心情以本机为准。</p>
+    <p class="small muted">备份含正式记录，不含本机草稿、AI 设置和密钥。导入时会合并记录，同一天的心情以本机为准。</p>
     <div class="row">
       <button class="btn primary" id="export-btn" type="button" autofocus>导出 JSON</button>
       <button class="btn" id="import-btn" type="button">导入 JSON</button>
@@ -154,7 +152,6 @@
 <script src="js/06-render-weather.js"></script>
 <script src="js/07-render-quest.js"></script>
 <script src="js/08-render-cooler.js"></script>
-<script src="js/09-render-trivia.js"></script>
 <script src="js/10-render-alarm.js"></script>
 <script src="js/11-provider.js"></script>
 <script src="js/11-letter.js"></script>

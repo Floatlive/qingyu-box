@@ -140,6 +140,6 @@ function checkJournalDay() {
     toast(ui.weather.editDate === todayKey() ? "新的一天，已切换到今天" : "已跨天，仍在编辑 " + ui.weather.editDate);
   } else if (activeTab === "quest") {
     renderQuest();
-  } else if (activeTab === "trivia") renderTrivia();
+  }
   return true;
 }

@@ -172,7 +172,6 @@ button:focus-visible,summary:focus-visible{outline:2px solid var(--accent-2);out
 
 /* 记录条目 */
 .entry{display:flex;gap:0;align-items:flex-start;}
-.entry .thumb{margin-right:10px}
 .entry .body{flex:1;min-width:0;}
 .entry .meta{font-family:var(--sans);font-size:13px;color:var(--muted);letter-spacing:1px;}
 .entry .txt-line{font-size:14px;margin-top:3px;word-break:break-word;}
@@ -191,18 +190,6 @@ button:focus-visible,summary:focus-visible{outline:2px solid var(--accent-2);out
 .lv-angry{color:var(--stamp);}
 .countdown{background:var(--card-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:12px;margin-top:10px;text-align:center;}
 .countdown .cd-num{font-family:var(--mono);font-size:34px;letter-spacing:2px;}
-
-/* 冷知识 */
-.dropzone{
-  min-height:156px;border:1.5px dashed #a8b9ad;border-radius:var(--radius);background:#f0f5f3;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
-  padding:18px;text-align:center;cursor:pointer;
-}
-.dropzone.drag{background:#e0ece1;border-style:solid;border-color:var(--accent);}
-.dropzone img{width:96px;height:96px;object-fit:cover;border:1px solid var(--line);border-radius:12px;}
-.thumb{width:64px;height:64px;object-fit:cover;border:1px solid var(--line);border-radius:12px;flex:0 0 auto;background:#f5f8fc;}
-.fact-name{font-size:23px;letter-spacing:1px;margin:4px 0;}
-.cold-tag{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;vertical-align:middle;color:#0e9bb0;background:rgba(14,155,176,.12);border:1px solid rgba(14,155,176,.3);}
 
 /* 闹钟 */
 .big-num{font-family:var(--sans);font-size:clamp(26px,8vw,36px);letter-spacing:0;line-height:1.1;}
@@ -225,7 +212,7 @@ button:focus-visible,summary:focus-visible{outline:2px solid var(--accent-2);out
 #tabbar{
   position:fixed;left:0;right:0;bottom:0;z-index:30;
   max-width:none;margin:0 auto;
-  display:grid;grid-template-columns:repeat(5,1fr);
+  display:grid;grid-template-columns:repeat(4,1fr);
   background:rgba(255,255,255,.88);
   backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
   border-top:1px solid var(--line);
@@ -278,7 +265,6 @@ button:focus-visible,summary:focus-visible{outline:2px solid var(--accent-2);out
 .intro-art{width:68px;height:74px;flex:0 0 68px;display:flex;align-items:center;justify-content:center;background:#fff29c;border-radius:45% 45% 8px 8px;color:#b97c00;}
 .intro-art-quest{background:#dcfae9;color:#15986b;}
 .intro-art-cooler{background:#ffe8e5;color:#d8756d;}
-.intro-art-trivia{background:#def6ff;color:#308dad;}
 .intro-art-alarm{background:#e1f2ff;color:#448ab1;}
 .intro-icon{width:48px;height:48px;}
 .mood-common .chip{display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;min-height:62px;}
@@ -297,7 +283,6 @@ button:focus-visible,summary:focus-visible{outline:2px solid var(--accent-2);out
 .mood-tools .btn{color:var(--muted);}
 .card-title>.life-icon{color:var(--accent);width:21px;height:21px;}
 .cooler-compose>.txt{margin:16px 0 12px;min-height:150px;}
-.photo-icon{width:38px;height:38px;color:var(--cyan);}
 .tab{position:relative;letter-spacing:0;min-height:70px;}
 .tab.on::before{content:"";position:absolute;top:0;width:24px;height:3px;background:var(--accent);border-radius:0 0 3px 3px;}
 .tab.on{background:var(--card-2);color:var(--accent-2)}
@@ -307,7 +292,7 @@ button:focus-visible,summary:focus-visible{outline:2px solid var(--accent-2);out
 .small,.txt-line,.card p{overflow-wrap:anywhere;}
 .row>*{min-width:0;}
 .btn,.chip{overflow-wrap:anywhere;}
-.card,.topbar,.tab,button,label,.meta,.brand,.big-num,.cal-head,.fact-name{letter-spacing:0;}
+.card,.topbar,.tab,button,label,.meta,.brand,.big-num,.cal-head{letter-spacing:0;}
 .cal-head h2{font-size:19px;}
 @media(max-width:359px){
   .page-intro h1{font-size:20px;}
@@ -357,7 +342,6 @@ main{max-width:1144px;margin:auto;padding:16px 12px}
 .night .page-intro::before{opacity:.19}
 .night .page-intro::after{opacity:.09}
 #view-alarm .page-intro{--sky:#e6ecfb;--horizon:#f4f0fa}
-#view-trivia .page-intro{--sky:#daeff6;--horizon:#eef6f0}
 #view-cooler .page-intro{--sky:#f9eae0;--horizon:#fff4dd}
 #view-quest .page-intro{--sky:#e2f2db;--horizon:#f5f6df}
 .intro-label{font-size:13px;color:var(--accent-2);margin:0 0 5px}
@@ -366,7 +350,6 @@ main{max-width:1144px;margin:auto;padding:16px 12px}
 .intro-art-alarm{background:#d4e2fa;color:#47578a}
 .intro-art-quest{background:#c8eed8;color:#166851}
 .intro-art-cooler{background:#ffe1d8;color:#a64939}
-.intro-art-trivia{background:#d6efff;color:#326486}
 .section-heading h2,.section-heading .compose-label,.cal-head h2{font-size:17px;font-weight:650;color:var(--ink)}
 .section-heading .life-icon{margin-right:6px;color:var(--accent)}
 .jump-links button,.text-action,.period button,.cal-nav button{background:transparent;border:0;min-height:44px;padding:0 9px;color:var(--accent-2);font-size:14px}
@@ -443,7 +426,7 @@ main{max-width:1144px;margin:auto;padding:16px 12px}
   #toast{bottom:28px}
 }
 @media(min-width:860px) and (max-width:959px){
-  #tabbar{width:52%;grid-template-columns:1fr 1fr 1fr 1.18fr 1fr}
+  #tabbar{width:52%;grid-template-columns:repeat(4,1fr)}
   .tab{font-size:14px}
   .tab .glyph{width:20px;height:20px;margin-right:4px}
 }
@@ -519,9 +502,9 @@ main{max-width:1144px;margin:auto;padding:16px 12px}
 .night .tab.on,.night .chip.on,.night .cal-cell:not(.sel):not(.pad):hover,
 .night .jump-links button:hover,.night .cal-nav button:hover{background:var(--card-2);color:var(--accent)}
 .night .page-intro{background:linear-gradient(110deg,#1b393a,#243340)}
-.night .intro-label,.night .cold-tag{color:var(--accent-2)}
+.night .intro-label{color:var(--accent-2)}
 .night .recent-days button:not([aria-pressed="true"]){background:#17292d}
-.night .writing-area,.night textarea.txt,.night input.txt,.night select.txt,.night .dropzone,
+.night .writing-area,.night textarea.txt,.night input.txt,.night select.txt,
 .night .chip:not(.on),.night .period,.night .week-btn:not(.on),.night .quest-week li:not(.done) strong{
   background:#132326}
 .night .writing-area:focus-within{box-shadow:0 0 0 2px var(--accent-2)}
@@ -556,9 +539,7 @@ main{max-width:1144px;margin:auto;padding:16px 12px}
 #journal-next span:last-child{margin-left:auto}
 #journal-next svg{width:19px;height:19px;flex-shrink:0}
 .activity-review{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);color:var(--ink-soft)}
-.photo-input{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
-.dropzone:focus-within{outline:2px solid var(--accent);outline-offset:3px}
-.card h2,.card h3,.fact-name{overflow-wrap:anywhere}
+.card h2,.card h3{overflow-wrap:anywhere}
 #toast{width:max-content;max-width:min(88%,420px)}
 #backup-status{line-height:1.65}
 #import-confirm{margin-bottom:6px}
@@ -586,12 +567,10 @@ body{font-variant-numeric:tabular-nums}
 .tool-column .row>*+*{margin-left:10px}
 .tool-column .wrap{gap:8px}
 .tool-column .wrap.quest-time{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
-.tool-column .wrap.trivia-categories{display:grid;grid-template-columns:repeat(auto-fit,minmax(58px,1fr))}
-.tool-column .trivia-categories .chip{padding:0 3px}
-.mood-group .wrap,.tool-column .wrap:not(.quest-time):not(.trivia-categories){gap:0;margin-right:-7px}
-.mood-group .wrap .chip,.tool-column .wrap:not(.quest-time):not(.trivia-categories) .chip{margin:0 7px 7px 0}
+.mood-group .wrap,.tool-column .wrap:not(.quest-time){gap:0;margin-right:-7px}
+.mood-group .wrap .chip,.tool-column .wrap:not(.quest-time) .chip{margin:0 7px 7px 0}
 .prompt{font-size:20px;line-height:1.55;font-weight:650;margin:10px 0 14px}
-.quest-time,.trivia-categories{margin:8px 0 16px}
+.quest-time{margin:8px 0 16px}
 .quest-time .chip{padding:0 4px;min-height:46px}
 #draw-quest,#cooler-submit,.pause-card .btn,.quest-today [role=status]{margin-top:16px}
 .quest-numbers{display:grid;grid-template-columns:1fr 1fr;margin:16px 0 20px;
@@ -603,20 +582,12 @@ body{font-variant-numeric:tabular-nums}
 .log-list article{padding:14px 0;border-top:1px solid var(--line)}
 .log-list article:last-child{padding-bottom:0}
 .log-list article p+p{margin-top:5px;overflow-wrap:anywhere}
-.log-actions .text-action,.daily-fact .text-action{padding-left:0}
+.log-actions .text-action{padding-left:0}
 .log-actions .btn{min-height:44px;margin:8px 8px 0 0}
 .pause-card{background:var(--card-2)}
 .pause-card .btn{background:var(--card);color:var(--accent-2)}
-.trivia-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
-.trivia-fields>div{min-width:0}
-.trivia-fields .txt{height:46px}
-.trivia-search .card{background:var(--card-2);box-shadow:none;border:none;border-radius:14px}
-.trivia-photo .dropzone{margin:16px 0}
 .tool-column .rem-item .row>*+*,.tool-column .detail-content form .row>*+*{margin-left:0}
 .tool-column .rem-item .row,.tool-column .detail-content form .row{display:grid;grid-template-columns:minmax(0,1fr) 148px;gap:8px}
-.daily-fact{background:linear-gradient(125deg,var(--card),var(--card-2))}
-.daily-fact p{line-height:1.85}
-.daily-fact .text-action{font-weight:600;margin-top:8px;color:var(--accent-2)}
 .sleep-clock .big-num{color:var(--accent-2);font-weight:650;line-height:1.35}
 .sleep-clock .sleep-title{font-size:16px;color:var(--ink)}
 .sleep-clock .divider{background:var(--line)}
@@ -635,16 +606,13 @@ body{font-variant-numeric:tabular-nums}
   .tool-layout{grid-template-columns:minmax(0,1.56fr) minmax(330px,1fr)}
   .tool-layout,.tool-column{gap:20px}
   .tool-column .prompt{font-size:23px}
-  .tool-column .wrap.trivia-categories{grid-template-columns:repeat(6,minmax(0,1fr))}
   .cooler-compose>.txt{min-height:216px;line-height:1.8}
   .sleep-clock .big-num{font-size:42px}
   .sleep-details{padding:16px 22px}
 }
 @media(max-width:479px){
-  .trivia-fields{grid-template-columns:minmax(0,1fr)}
   .quest-time .chip{font-size:13px}
   .page-intro:not(.journal-intro) .intro-description{line-height:1.55}
-  .tool-column .wrap.trivia-categories{grid-template-columns:repeat(4,minmax(0,1fr))}
   .quest-numbers strong{font-size:20px}
 }
 @media(hover:hover){
@@ -668,7 +636,7 @@ body{font-variant-numeric:tabular-nums}
 [data-reading="large"] .card p.small,[data-reading="large"] .entry .txt-line,
 [data-reading="large"] .preview-box .wcomment,[data-reading="large"] .tool-column article p,
 [data-reading="large"] .card .txt:not(select),[data-reading="large"] #mood-text,
-[data-reading="large"] .modal .small,[data-reading="large"] .daily-fact p{font-size:18px;line-height:1.7}
+[data-reading="large"] .modal .small{font-size:18px;line-height:1.7}
 #display-title,#backup-title{font-size:21px}
 #display-form fieldset{min-width:0;margin:18px 0;padding:0;border:0}
 #display-form legend{font-size:14px;margin-bottom:8px;padding:0}
@@ -728,8 +696,6 @@ body{font-variant-numeric:tabular-nums}
   .brand .name{font-size:20px}
   #brand-icon{margin-right:5px}
   .history-tools .txt,.history-filters .txt{padding:8px;font-size:14px}
-  .trivia-fields>div{display:grid;grid-template-columns:5em minmax(0,1fr);align-items:center;gap:10px}
-  .trivia-fields label.lbl{margin:0}
 }
 @media(max-width:359px){
   #cover-btn,#display-btn,#theme-btn{margin-right:4px}

@@ -5,8 +5,8 @@ function drawPostcard(w,h,kind,scene) {
   let ctx=still.getContext("2d"), seed=1537;
   const {sin,round,cos}=Math, frac=n=>n-Math.floor(n);
   const random=()=>((seed=Math.imul(1664525,seed)+1013904223)>>>0)/4294967296;
-  const sleep=kind==="alarm", space=kind==="trivia", field=kind==="quest", mail=kind==="letter";
-  const dark=scene==="stars" || sleep || space;
+  const sleep=kind==="alarm", field=kind==="quest", mail=kind==="letter";
+  const dark=scene==="stars" || sleep;
   function block(x,y,width,height,color){
     ctx.fillStyle=color;
     ctx.fillRect(round(x),round(y),round(width),round(height));
@@ -33,18 +33,16 @@ function drawPostcard(w,h,kind,scene) {
       block(x-a,y-size+j,2*a+1,1,color);
     }
   }
-  const sky=space?["#222658","#6c65a9","#ffbd9d"]:dark?["#111d4a","#435798","#f4a897"]:
+  const sky=dark?["#111d4a","#435798","#f4a897"]:
     field?["#63b9dc","#bce8eb","#fff2bb"]:mail && scene!=="rain"?["#f7a585","#ffd89c","#fff5d1"]:
     ["#75a9ba","#b7d4cd","#e4f1cf"];
   gradient(0,66,sky);
   if(dark) {
     for(let i=0;i<w*.46;i++) block(random()*w,random()*53,1,1,i%4?"#c9e3ff97":"#fff3c3");
-    if(!space){
-      for(let y=-10;y<=10;y++){
-        const half=round(Math.sqrt(105-y*y));
-        const edge=y>6?half:Math.max(-half,round(5-Math.sqrt(Math.max(0,110-(y+4)**2))));
-        block(w*.26-half,20+y,edge+half,1,"#fff5c3");
-      }
+    for(let y=-10;y<=10;y++){
+      const half=round(Math.sqrt(105-y*y));
+      const edge=y>6?half:Math.max(-half,round(5-Math.sqrt(Math.max(0,110-(y+4)**2))));
+      block(w*.26-half,20+y,edge+half,1,"#fff5c3");
     }
   } else {
     oval(w*(field?.68:.30),34,12,12,"#fff6d2");
@@ -80,36 +78,27 @@ function drawPostcard(w,h,kind,scene) {
       const x=random()*w;
       if(Math.abs(x/w-.45)>.17) block(x,78+random()*18,2,2,i%3?"#ffdf78":"#fff9e5");
     }
-  } else if(sleep || space){
-    // 夜晚两座不同的山头，一间亮灯木屋，一架观星望远镜。
+  } else if(sleep){
+    // 夜色中的木屋。
     for(let x=0;x<w;x++) {
       const y=74+5*sin(x/w*7);
       block(x,y,1,30,"#132445");
       if((x<w*.18 || x>w*.87) && random()<.22) fir(x,y+4,round(16+random()*38),"#142346");
     }
-    if(sleep){
-      block(x0-23,52,46,22,"#814548");
-      block(x0+7,35,6,15,"#582d40");
-      for(let i=0;i<19;i++){
-        block(x0-10-i,35+i,20+2*i,1,i<3?"#96a0ca":"#462e49");
-        block(x0-10-i,35+i,3,1,"#b3b4dd");
-      }
-      block(x0-5,56,10,18,"#42293c");
-      for(const dx of [-18,10]){
-        block(x0+dx-1,55,10,12,"#462f44");
-        block(x0+dx,56,8,10,"#ffcc72");
-        block(x0+dx+3,56,1,10,"#7b4540");block(x0+dx,60,8,1,"#995047");
-      }
-      for(let i=0;i<6;i++)block(x0-4-i*2,74+3*i,9+i*4,2,"#41507a");
-      fir(x0-36,73,38,"#132445");fir(x0+33,76,26,"#132445");
-    } else {
-      for(const dx of [-15,1,15]) line(x0,51,x0+dx,77,"#15223e",3);
-      line(x0+17,58,x0-24,34,"#191d37",5);
-      line(x0+8,49,x0-21,32,"#162741",9);
-      line(x0+8,48,x0-21,31,"#ffbb76",4);
-      line(x0-20,28,x0-27,40,"#141d37",5);
-      line(x0-21,28,x0-28,40,"#bfdfff",2);
+    block(x0-23,52,46,22,"#814548");
+    block(x0+7,35,6,15,"#582d40");
+    for(let i=0;i<19;i++){
+      block(x0-10-i,35+i,20+2*i,1,i<3?"#96a0ca":"#462e49");
+      block(x0-10-i,35+i,3,1,"#b3b4dd");
     }
+    block(x0-5,56,10,18,"#42293c");
+    for(const dx of [-18,10]){
+      block(x0+dx-1,55,10,12,"#462f44");
+      block(x0+dx,56,8,10,"#ffcc72");
+      block(x0+dx+3,56,1,10,"#7b4540");block(x0+dx,60,8,1,"#995047");
+    }
+    for(let i=0;i<6;i++)block(x0-4-i*2,74+3*i,9+i*4,2,"#41507a");
+    fir(x0-36,73,38,"#132445");fir(x0+33,76,26,"#132445");
   } else {
     gradient(60,h,dark?["#847ca9","#202e5b"]:mail && scene!=="rain"?["#ffdea8","#b97276"]:["#aad8cd","#327b80"]);
     for(let i=0;i<w;i++)block(random()*w,60+random()*36,1+random()*9,1,i%2?"#fffce638":"#16213b18");
@@ -139,36 +128,24 @@ function drawPostcard(w,h,kind,scene) {
   }
 
   const stars=[[.12,27],[.21,14],[.29,29],[.38,25],[.43,10],[.52,19],[.49,34]];
-  if(space) for(let i=1;i<stars.length;i++){
-    const [x,y]=stars[i-1], [a,b]=stars[i];
-    line(x*w,y,a*w,b,"#d9e6ff51");
-  }
   return (frame,t)=>{
     ctx=frame;
     ctx.drawImage(still,0,0);
-    if(space || sleep) {
+    if(sleep) {
       stars.forEach(([x,y],i)=>{
         ctx.globalAlpha=.64+.34*sin(i+t*1.7);
         block(x*w-2,y,5,1,"#fef3b4");block(x*w,y-2,1,5,"#fffdea");
       });
       ctx.globalAlpha=1;
-      if(space){
-        const a=frac(t/8+.06);
-        if(a<.22) for(let i=0;i<24;i++){
-          ctx.globalAlpha=sin(Math.PI*a/.22)*(1-i/24);
-          block(w*(.85-a*.9)+i,5+a*135-i*.52,2,1,"#fffce1");
-        }
-      } else {
-        for(let i=0;i<6;i++){
-          const a=frac(t*.19+i/6);
-          ctx.globalAlpha=.5*(1-a);
-          oval(x0+10+a*14+sin(a*10)*3,34-a*30,2+round(a*4),2,"#e5c8ca");
-        }
-        for(let i=0;i<19;i++){
-          const x=w*frac(i*.38)+sin(t*.8+i)*5,y=73+sin(i*31)*12+sin(t+i)*4;
-          ctx.globalAlpha=.5+.48*sin(i+t*1.7);
-          block(x-1,y-1,4,4,"#ffc76257");block(x,y,2,2,"#fff893");
-        }
+      for(let i=0;i<6;i++){
+        const a=frac(t*.19+i/6);
+        ctx.globalAlpha=.5*(1-a);
+        oval(x0+10+a*14+sin(a*10)*3,34-a*30,2+round(a*4),2,"#e5c8ca");
+      }
+      for(let i=0;i<19;i++){
+        const x=w*frac(i*.38)+sin(t*.8+i)*5,y=73+sin(i*31)*12+sin(t+i)*4;
+        ctx.globalAlpha=.5+.48*sin(i+t*1.7);
+        block(x-1,y-1,4,4,"#ffc76257");block(x,y,2,2,"#fff893");
       }
     } else if(kind==="cooler"){
       for(let i=0;i<w*.48;i++){

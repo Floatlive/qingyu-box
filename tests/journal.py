@@ -9,12 +9,48 @@ with sync_playwright() as pw:
     page.goto(Path(sys.argv[1] if len(sys.argv)>1 else 'index.html').resolve().as_uri())
     page.set_default_timeout(2500)
     assert not errors,errors
+    # 仅操作这个测试新建的临时浏览器。两个收藏共用配图，另一张图和其他表不能误删。
+    page.evaluate("""async () => {
+      const records={...state, trivia:[{imageId:'shared'},{imageId:'shared'}], customTrivia:[{id:'t',name:'示例'}]};
+      localStorage.setItem('qingyu-v1',JSON.stringify(records));
+      await new Promise((resolve,reject)=>{
+        const req=indexedDB.open('qingyu',1);
+        req.onupgradeneeded=()=>{
+          const images=req.result.createObjectStore('images');
+          images.put('a','shared');images.put('b','unrelated');
+          req.result.createObjectStore('notes').put('ok','shared');
+        };
+        req.onsuccess=()=>{req.result.close();resolve()};
+        req.onerror=()=>reject(req.error);
+      })
+    }""")
+    page.once('dialog',lambda d:d.dismiss())
+    page.reload()
+    assert page.evaluate("JSON.parse(localStorage.getItem('qingyu-v1')).trivia.length===2")
+    page.once('dialog',lambda d:d.accept())
+    page.reload()
+    page.wait_for_function("! /[Tt]rivia/.test(localStorage.getItem('qingyu-v1'))")
+    assert page.evaluate("""async () => {
+      const db=await new Promise(resolve=>{
+        const req=indexedDB.open('qingyu');req.onsuccess=()=>resolve(req.result)
+      })
+      const tx=db.transaction(['images','notes']);
+      const get=(table,key)=>new Promise(resolve=>{
+        const req=tx.objectStore(table).get(key);req.onsuccess=()=>resolve(req.result)
+      });
+      const result=await Promise.all([get('images','shared'),get('images','unrelated'),get('notes','shared')]);
+      db.close();return result;
+    }""")==[None,'b','ok']
+    print('旧收藏清理可取消，确认后仅删除关联配图')
     for width in [320,390,768,860,1280]:
         page.set_viewport_size({'width':width,'height':820})
-        for tab in ['quest','cooler','trivia','alarm','weather']:
+        for tab in ['quest','cooler','alarm','weather']:
             page.click('.tab[data-tab='+tab+']')
+            assert page.locator('.view.active h1').inner_text().strip()
+            assert 'undefined' not in page.inner_text('.view.active'), (width,tab)
+            assert page.locator('.tab').count() == 4
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),(width,tab)
-    print('5 tabs x 5 widths OK')
+    print('4 tabs x 5 widths OK')
     page.click('#display-btn')
     page.check('input[value=iris]')
     page.check('input[value=large]')
@@ -68,9 +104,6 @@ with sync_playwright() as pw:
     page.click('.tab[data-tab=quest]')
     page.click('.log-actions .primary')
     assert page.evaluate('state.questLogs.find(q=>q.id==="past").status==="done"')
-    page.click('.tab[data-tab=trivia]')
-    page.click('#save-daily')
-    assert page.locator('#save-daily').is_disabled()
     page.click('.tab[data-tab=weather]')
     page.evaluate("""() => {
       state.moods=Array.from({length:28},(_,i)=>({id:'m'+i,date:'2024-02-'+String(28-i).padStart(2,'0'),weather:i?'sunny':'rain',text:i===27?'周末散步':'天气',tag:i?'sunny':'rain',comment:'test'}));

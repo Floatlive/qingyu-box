@@ -27,7 +27,6 @@ body,#app{background:var(--paper)}
 #app .journal-main,#app .tool-column,#app .journal-review{gap:28px}
 #app .tool-column>.card+.card,#app .history-card,#app .journal-review>.card+.card{border-top:1px solid var(--line);padding-top:22px}
 #app .tool-layout{margin-top:10px}
-#app .tool-column .trivia-categories{grid-template-columns:repeat(auto-fit,minmax(62px,1fr))}
 @media(min-width:860px){
   #app{--rail-w:clamp(184px,17vw,232px);padding-left:var(--rail-w)}
   #app .topbar{position:fixed;left:0;top:0;bottom:0;width:var(--rail-w);z-index:10;
@@ -134,7 +133,7 @@ body,#app{background:var(--paper)}
   background:linear-gradient(180deg,var(--air),var(--horizon) 68%)}
 .coast[data-sky=quest],.coast[data-sky=cloudy]{--air:#a6d7c3;--horizon:#ffedbb;--near:#5b9e80;--sea:#91c6ac}
 .coast[data-sky=cooler],.coast[data-sky=storm]{--air:#efb0a2;--far:#b9a3b2;--near:#927e95;--sea:#deb2a8;--rock:#625875}
-.coast[data-sky=trivia],.coast[data-sky=rain],.coast[data-sky=overcast]{--air:#96badb;--horizon:#eef0ea;--fade:#e9f1f3;--disc:#ffdda1;--near:#6f96aa;--sea:#8db5c8;--far:#a4b7c8;--rock:#345f72}
+.coast[data-sky=rain],.coast[data-sky=overcast]{--air:#96badb;--horizon:#eef0ea;--fade:#e9f1f3;--disc:#ffdda1;--near:#6f96aa;--sea:#8db5c8;--far:#a4b7c8;--rock:#345f72}
 .coast[data-sky=muggy],.coast[data-sky=fog]{--air:#b9afd9;--far:#b7adc2;--near:#8b8ba9;--sea:#a6b7d0;--rock:#4b5870;--fade:#f5eff6}
 .coast[data-sky=alarm]{--air:#8396c9;--horizon:#ffceb2;--near:#586f96;--far:#a59db3;--rock:#35496a;--sea:#8b97bf;--disc:#fff2cd;--fade:#f7edea}
 .night .coast{--air:#14203d;--horizon:#687da0;--fade:#192b3b;--far:#385277;--near:#233f61;
@@ -232,22 +231,16 @@ body,#app{background:var(--paper)}
 .coast[data-sky=cooler] .sail{left:80%;bottom:9%;width:51px;height:68px}
 .coast[data-sky=cooler] .sail.distant{left:60%;bottom:20%;transform:scale(.4);transform-origin:bottom}
 .coast[data-sky=cooler] .cape{width:13%;height:34%}
-.coast[data-sky=trivia] .birds,.coast[data-sky=alarm] .birds{display:none}
-.coast[data-sky=trivia] .disc{left:57%;top:36%;width:56px;height:56px}
-.plane{top:14%;right:10%;width:110px;height:58px;transform:rotate(-9deg);background:linear-gradient(162deg,white 42%,#6c8d99 43% 55%,#fff5e4 56%);
-  clip-path:polygon(0 22%,100% 0,56% 97%,40% 63%,27% 76%,28% 47%)}
-.trail{right:18%;width:21%;height:50%;top:-10%;border:2px dashed #fff;border-color:transparent transparent #fff transparent;border-radius:50%;transform:rotate(8deg)}
+.coast[data-sky=alarm] .birds{display:none}
 .cabin{width:41px;height:25px;left:86%;bottom:32%;transform:translateX(-50%);background:linear-gradient(90deg,#925c4c 56%,#623e3c 56%)}
 .cabin::before{content:"";position:absolute;top:-17px;left:-6px;width:53px;height:19px;background:var(--pine);clip-path:polygon(0 100%,36% 0,78% 0,100% 100%)}
 .cabin i{position:absolute;left:7px;top:7px;width:8px;height:9px;background:#ffe8a1;box-shadow:0 0 11px #ffbe5d,21px 0 #ffe8a1,21px 0 12px #ffbe5d}
 @media(max-width:660px){
   .balloon{transform:scale(.67);right:6%;top:7%}
   .balloon.distant{transform:scale(.32);right:18%;top:24%}
-  .coast[data-sky=quest] .disc,.coast[data-sky=trivia] .disc{left:63%;width:35px;height:35px}
+  .coast[data-sky=quest] .disc{left:63%;width:35px;height:35px}
   .coast[data-sky=cooler] .sail{left:73%}
   .coast[data-sky=cooler] .sail.distant{left:53%;transform:scale(.24)}
-  .plane{right:1%;transform:scale(.55) rotate(-9deg)}
-  .trail{right:18%;top:-3%}
   .cabin{transform:translateX(-50%) scale(.55);transform-origin:bottom}
 }
 /* Composer and reading column */

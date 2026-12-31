@@ -1,6 +1,6 @@
 # 晴雨匣 · Qingyu Box
 
-**[直接体验晴雨匣 v2.10.1](https://qingyu-box-demo-26.clearcanopy128.chatgpt.site)** · 手机和电脑都能打开，无需登录或下载。
+**[直接体验晴雨匣 v2.10.2](https://qingyu-box-demo-26.clearcanopy128.chatgpt.site)** · 手机和电脑都能打开，无需登录或下载。
 
 打开就能看到细雨落在湖面上。点横幅里的「日落」「细雨」「星夜」切换，右下角可暂停。
 
@@ -8,21 +8,25 @@
 
 在线和离线体验版均使用本地规则，不连接 AI 模型。刷新后恢复 13 条虚构日记，试写内容会清除。请勿在体验版中保存重要日记。
 
-**[下载晴雨匣 v2.10.1 Windows 个人版](https://github.com/Floatlive/qingyu-box/raw/refs/heads/main/downloads/QingyuBox-v2.10.1-Windows.zip)**
+**[下载晴雨匣 v2.10.2 Windows 个人版](https://github.com/Floatlive/qingyu-box/raw/refs/heads/main/downloads/QingyuBox-v2.10.2-Windows.zip)**
 
 完整解压至固定文件夹，双击「启动晴雨匣.cmd」。个人版可保存日记，接入模型需自行配置「AI 设置」。升级前先保存草稿，在旧版「备份」中导出 JSON。请保留原文件，确认新版能读到记录再整理。
 
-**[下载晴雨匣 v2.10.1 试玩包（ZIP）](https://github.com/Floatlive/qingyu-box/raw/refs/heads/main/demo/QingyuBox-Demo.zip)** · [单文件版（HTML）](https://github.com/Floatlive/qingyu-box/raw/refs/heads/main/demo/QingyuBox-Demo.html?download=1)
+**[下载晴雨匣 v2.10.2 试玩包（ZIP）](https://github.com/Floatlive/qingyu-box/raw/refs/heads/main/demo/QingyuBox-Demo.zip)** · [单文件版（HTML）](https://github.com/Floatlive/qingyu-box/raw/refs/heads/main/demo/QingyuBox-Demo.html?download=1)
 
 下载 ZIP 后解压，用 Edge 或 Chrome 打开 `QingyuBox-Demo.html` 即可离线体验。
 
-**Current application version: v2.10.1**
+**Current application version: v2.10.2**
 
 A local-first AI journal for recording feelings, organizing everyday life, and
 winding down before bed. It runs in desktop and mobile browsers, with a Simplified Chinese interface,
 adjustable display settings and local storage for personal records.
 
-## v2.10.1 · 晴雨来信
+## v2.10.2 · 四个常用页面
+
+- 修复冒险和冷静页面横幅显示 `undefined` 的问题。手机底栏和电脑侧栏保留心情日记、生活冒险、冷静一下、睡前时光。
+- 移除每日新知、内置题库、识图和日记中的相关推荐。新版备份不含旧冷知识与配图，导入旧文件会跳过这些内容。
+- 个人版在原浏览器、原文件位置检测到旧收藏或自选条目时，会提示清理。确认后只删除这些条目及关联的专属配图。取消后下次打开会再提示。试玩版不访问个人版存储。已导出的旧 JSON 文件保持原样。
 
 ![晴雨匣桌面试玩版，灯塔下方是心情日记和近七天回顾](assets/screenshots/journal-desktop.png)
 
@@ -32,7 +36,7 @@ adjustable display settings and local storage for personal records.
 - **随景写作**　在空白日记里点「日落」，再点「换一句」，会先轮换四个黄昏问题，再回到常规题库。细雨和星夜也各有四题。点「围绕它写」后，切景不会换掉已经固定的问题。共 26 个内置问题，体验版可填入例句并查看本地回信。
 - **随景冒险**　从试玩首页点「抽个冒险」会优先抽中当前风景对应的任务。比如星夜可以给五个随手画的点连线、取个星座名。冒险页照常从整个任务池抽取。内置任务共 46 个，两个入口共用每日一次的机会。
 - **页首湖景**　日记页可以原位切换三种风景。试玩版从细雨开始，个人版日间默认日落。未手选场景时，夜间可见星空，选择雨天或雷雨心情时会下雨。手选场景只在本次打开的页面生效，不修改心情或正文。
-- **纸船与像素小景**　应用和浏览器标签采用纸船与落日图标。回信可以看见码头信箱和帆船，冒险是热气球山谷，冷静页有雨中睡莲，新知页能看流星和望远镜，睡前有炊烟和萤火。右下角的暂停键控制页面风景。切到后台、遮住页面或滚出视口时停止绘制。系统开启减少动态效果后，风景保持静止。
+- **纸船与像素小景**　应用和浏览器标签采用纸船与落日图标。回信可以看见码头信箱和帆船，冒险是热气球山谷，冷静页有雨中睡莲，睡前有炊烟和萤火。右下角的暂停键控制页面风景。切到后台、遮住页面或滚出视口时停止绘制。系统开启减少动态效果后，风景保持静止。
 - **七日曲线**　点曲线上的日期查看那天的原文，也可以聚焦后按左右方向键。只连接相邻且已填写强度的日期。按 Ctrl K 或 ⌘ K 可从任意工具页跳到日记搜索框。
 
 - **围绕它写**　在空白日记下方选中问题，边看边写。点「换一句」会保留正文和选区。换心情、清空重写也能继续看题。点「收起」、打开心情回信、保存或切换编辑日期即可结束提示。问题不占用正文的 200 字额度，也不写入草稿、记录或备份。
@@ -61,7 +65,7 @@ adjustable display settings and local storage for personal records.
 
 ## v2.8.0 · 湖边日记
 
-- **心情日记**　点选天气表情，湖边的天色随之改变。冒险、冷静、新知和入睡页分别用热气球、帆船、纸飞机和小屋标识。切换到夜间模式可见星空。
+- **心情日记**　点选天气表情，湖边的天色随之改变。冒险、冷静和入睡页分别用热气球、帆船和小屋标识。切换到夜间模式可见星空。
 - **查看记录**　电脑侧栏可直接打开全部记录、收藏和日历。前两个入口会清除先前的搜索条件，保留正在写的草稿。手机保留底部导航，点「此刻的心情」右侧的「记录」查看往期日记。
 - **心情回顾**　为不支持颜色混合的浏览器补上柱形图配色，避免有数据的日期显示为空白。
 
@@ -114,11 +118,11 @@ APP=demo/QingyuBox-Demo.html node --test tests/*.test.cjs
 
 ## 界面与记录
 
-五个页面在电脑上分栏呈现，手机上优先显示当前操作。顶部的显示设置支持松绿、湖蓝、鸢尾紫三种主题色，可调大正文字号或让明暗模式跟随系统。
+四个页面在电脑上分栏呈现，手机上优先显示当前操作。顶部的显示设置支持松绿、湖蓝、鸢尾紫三种主题色，可调大正文字号或让明暗模式跟随系统。
 
 - **心情**可选填原因和强度（1 至 10），也可以只写一句话或选一个标签。收藏后可按关键词、天气、原因和收藏状态组合筛选。
 - **冒险**可以按 5 分钟内、15 分钟内或不限时长抽取。往日任务恢复为待完成后仍保留在原日期，可在冒险记录中继续处理，不占今天的抽取机会。
-- **冷静**保留本机改写，并提供呼吸练习入口。**冷知识**增加每日一条，可单独收藏。**入睡**优先展示倒计时、作息和提醒。
+- **冷静**保留本机改写，并提供呼吸练习入口。**入睡**优先展示倒计时、作息和提醒。
 - **备份**会显示部分记录数量和上次发起导出的时间。请检查下载是否完成，妥善保管 JSON 文件。
 
 换版本前，先在旧版把要保留的草稿保存为正式记录，选择 **备份 → 导出 JSON**。在新版选择 **备份 → 导入 JSON**，核对预览后点 **确认合并**。同一天的心情以当前浏览器为准。如需恢复原有作息和提醒，在确认前勾选替换选项。草稿、显示偏好和 AI 配置只保留在本机。
@@ -140,17 +144,16 @@ Search all journal entries by text, date, tag or cause. Combine a review date ra
 | Mood journal · 心情 | Write today’s entry or select an earlier date. Keep separate drafts by day, undo the latest deletion, choose from 21 mood tags, optionally add a cause and intensity (1–10), and review mood and adventure days together. Navigate the calendar with arrow keys. |
 | Daily adventures · 冒险 | Choose a duration and draw a daily activity, complete or skip it, restore a past task to pending without losing access to it, track completion history, seven-day activity and streaks, and add custom tasks. |
 | Cool-down space · 冷静 | Rewrite heated messages using local rules, review, edit and copy the result, open breathing practice or take a suggested timed pause, and review recent rewrites. |
-| Everyday discoveries · 冷知识 | Save the daily fact, search or randomly explore trivia by category, create custom entries, attach photos, and save image-and-text favorites. |
 | Bedtime routines · 入睡 | Capture and complete bedtime tasks, save something to look forward to tomorrow, set sleep/wake times and weekday reminders, and follow a breathing exercise. |
 
-- **Optional AI:** generate a journal reply, classify a written mood or identify a photo and generate trivia
+- **Optional AI:** generate a journal reply or classify a written mood
   through a user-configured OpenAI-compatible service. Local loopback providers can run without a key. Remote providers require credentials. Cancel a request or wait up to 30 seconds.
   The local mood matcher and cool-down rewrites work offline.
-- **Backups:** export and import JSON files with saved images. Preview new entries and conflicts before merging. Import merges
+- **Backups:** export and import JSON records without legacy trivia or images. Preview new entries and conflicts before merging. Import merges
   records into existing data and keeps current reminder settings by default.
 - **Offline use:** core features work when opened directly from local files,
   without an account, installation, build step, or external CDN.
-- **Responsive interface:** all five views use two columns on wide screens and one column below 860px. The display dialog includes a scene-linked palette, three fixed accent palettes, larger body text and a system color mode.
+- **Responsive interface:** all four views use two columns on wide screens and one column below 860px. The display dialog includes a scene-linked palette, three fixed accent palettes, larger body text and a system color mode.
   The desktop package uses a local browser application window.
 
 ## Getting Started
@@ -178,13 +181,13 @@ behavior can vary by browser.
 
 | Storage | Contents |
 | --- | --- |
-| localStorage: `qingyu-v1` | Records, activities, trivia metadata, bedtime notes, and reminders |
+| localStorage: `qingyu-v1` | Records, activities, bedtime notes, and reminders |
 | localStorage: `qingyu-draft-v1:YYYY-MM-DD` | Unfinished journal entry for that date |
 | localStorage: `qingyu-theme` | Day, night or system preference |
 | localStorage: `qingyu-palette`, `qingyu-reading` | Accent palette and reading size |
 | localStorage: `qingyu-export-time` | Last download request time, independent of whether the file was saved |
 | localStorage: `qingyu-ai-config` | AI endpoint, model and optional remembered key |
-| IndexedDB: `qingyu` / `images` | Saved images |
+| IndexedDB: `qingyu` / `images` | Only accessed for confirmed removal of legacy attachments |
 
 Core records stay in the current browser. There is no account system,
 automatic backup, or cross-device synchronization. Clearing browser data can
@@ -202,7 +205,7 @@ saved by older versions, remain in plain text in localStorage until you use
 **AI 设置 → 清除密钥** or save without remembering the key.
 Never commit credentials or embed a shared provider key in a public deployment.
 Exported backups exclude drafts, theme preferences and AI settings. The JSON is
-unencrypted and may include personal journal entries, messages and photos.
+unencrypted and may include personal journal entries and messages.
 
 ## Project Structure
 
@@ -213,25 +216,24 @@ css/landscape.css           Day and night scene, layout and mood controls
 css/lakeside.css            Responsive lakeside journal and tool layouts
 assets/qingyu.svg           Paper boat app icon and favicon
 assets/qingyu.ico           Optional Windows shortcut icon
-assets/lakeside*.jpg        Local illustrations for the five daytime views
+assets/lakeside*.jpg        Local illustrations for daytime views
 assets/fluent/              Legacy weather and tool icons with license
 js/01-core.js               Mood definitions and helpers
-js/02-content.js            Built-in activities and trivia
+js/02-content.js            Built-in activities and cool-down rules
 js/03-model.js              Data normalization and merging
 js/04-demo.js               Isolated sample data and demo shortcuts
-js/04-storage.js            Storage, images, and AI configuration
+js/04-storage.js            Storage, legacy cleanup and AI configuration
 js/05-state.js              State, backup preview and actions
 js/05-journal.js            Per-day drafts and midnight handling
 js/06-icons.js              Local SVG icons and page introductions
 js/06-lake.js               Pixel artwork and moving water, rain, birds and stars
 js/06-scenes.js             Inline landscapes, shared clock and motion preferences
 js/06-inspiration.js        Scene prompts, sample entries and follow-up questions
-js/06-postcards.js          Five animated pixel-art scenes for journal and tools
+js/06-postcards.js          Four animated pixel-art scenes for journal and tools
 js/06-review.js             Date ranges, intensity trends and links to filtered entries
 js/06-render-weather.js     Shared UI state and mood journal
 js/07-render-quest.js        Daily adventures
 js/08-render-cooler.js       Cool-down space
-js/09-render-trivia.js       Everyday discoveries
 js/10-render-alarm.js        Bedtime routines
 js/11-provider.js           Provider settings, timeout and cancellation
 js/11-letter.js             Journal replies, offline prompts and action confirmation
@@ -274,10 +276,10 @@ Run `python tests/journal.py` for the personal edition and `python tests/demo.py
 for the packaged offline demo. Set `CHROMIUM_PATH` to use an existing Chrome
 or Chromium executable.
 
-The v2.10.1 demo checks cover all five views and both home-screen shortcuts at
+The v2.10.2 browser tests verify the titles and check for missing values. A temporary profile checks that cleanup preserves unrelated IndexedDB keys and object stores. The demo checks cover all four views and both home-screen shortcuts at
 nine simulated widths from 320 to 1920 CSS pixels. The offline flow exercises
 letters, tasks, writing, saving, in-place scene switching, reduced motion,
-keyboard search, the privacy cover, rewrites, favorites, breathing,
+keyboard search, the privacy cover, rewrites, breathing,
 larger text in night mode and resetting the examples. Tests use simulated
 viewports and model responses. Physical devices and live AI services were
 outside this run.

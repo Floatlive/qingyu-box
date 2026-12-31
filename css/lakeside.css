@@ -92,7 +92,6 @@
   background:var(--lake-scenes) center var(--scene-y,0.25%) / 100% 404% no-repeat;
 }
 .coast[data-sky=cooler]{--scene-y:33.4%}
-.coast[data-sky=trivia]{--scene-y:66.6%}
 .coast[data-sky=alarm]{--scene-y:99.75%}
 #app .page-intro:not(.journal-intro){min-height:clamp(180px,18vw,292px)}
 #app .recent-days{
@@ -270,7 +269,7 @@ dialog{overscroll-behavior:contain}
 .night #app :is(.card-title,.section-heading h2)>.life-icon,.night #app #journal-prompt span svg{display:none}
 .night #app .mood-common .mood-art{width:36px;height:36px}
 .night #app .mood-common .chip[data-mood]{font-size:.875rem;color:var(--ink-soft);gap:8px}
-.night #app #journal-editor .writing-area,.night #app :is(textarea.txt,input.txt,select.txt,.dropzone,.chip:not(.on),.week-btn:not(.on)){
+.night #app #journal-editor .writing-area,.night #app :is(textarea.txt,input.txt,select.txt,.chip:not(.on),.week-btn:not(.on)){
   background:#17181a;border-color:var(--line)
 }
 .night #app #journal-editor .writing-area{border:1px solid var(--line)}

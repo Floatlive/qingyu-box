@@ -23,7 +23,7 @@ function syncSceneTone() {
 function lakeStoryScene(story, sky, night) {
   if (story === "cooler" || sky === "cooler" || sky === "storm" || sky === "rain") return "rain";
   if (night || sky === "alarm") return "stars";
-  if (sky === "quest" || sky === "trivia" || sky === "sunny") return "dawn";
+  if (sky === "quest" || sky === "sunny") return "dawn";
   return "sunset";
 }
 
@@ -52,7 +52,7 @@ function lakeDetails(ctx, kind, t) {
       block(x-1,y,3,1,"#fff8dc");block(x,y-1,1,3,"#fff8dc");
     }
     ctx.globalAlpha=1;
-  } else if (kind==="quest" || kind==="trivia") {
+  } else if (kind==="quest") {
     // 远近两层花瓣沿着各自的弧线飘落。
     for (let i=0;i<10;i++){
       const a=frac(t*(.072+.012*(i%3))+i*.618);
