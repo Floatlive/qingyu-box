@@ -3,7 +3,8 @@ from pathlib import Path
 import os,sys,shutil
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH') or shutil.which('chromium'),args=['--no-sandbox'])
-    page=browser.new_page()
+    # 首次加载直接使用待测手机尺寸，避免清理弹窗关闭时同时从桌面重排为手机布局。
+    page=browser.new_page(viewport={"width":320,"height":820})
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto(Path(sys.argv[1] if len(sys.argv)>1 else 'index.html').resolve().as_uri())
@@ -45,11 +46,41 @@ with sync_playwright() as pw:
     for width in [320,390,768,860,1280]:
         page.set_viewport_size({'width':width,'height':820})
         for tab in ['quest','cooler','alarm','weather']:
-            page.click('.tab[data-tab='+tab+']')
+            page.click('.tab[data-tab='+tab+']', timeout=8000 if width==320 and tab=='quest' else 2500)
             assert page.locator('.view.active h1').inner_text().strip()
             assert 'undefined' not in page.inner_text('.view.active'), (width,tab)
             assert page.locator('.tab').count() == 4
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),(width,tab)
+    # 使用独立页面上下文，避免给后面的空白日记场景留下测试数据。
+    photo=browser.new_page(offline=True,reduced_motion="reduce",viewport={"width":390,"height":844})
+    photo.set_default_timeout(6000)
+    photo.on("pageerror",lambda e:errors.append(str(e)))
+    photo.goto(page.url)
+    photo.click("#picture-toggle")
+    photo.locator("[data-choice]").first.click()
+    choice=photo.locator("#picture-preview [data-picture]").get_attribute("data-picture")
+    photo.reload()
+    assert photo.locator("#picture-preview [data-picture]").get_attribute("data-picture")==choice
+    photo.click('[data-mood="sunny"]')
+    photo.click("#details-toggle")
+    photo.select_option("#mood-cause","生活")
+    photo.fill("#mood-text","一只小鸟")
+    photo.click("#picture-toggle")
+    photo.click('[data-choice="helix"]')
+    photo.click("#mood-submit")
+    photo.reload()
+    assert photo.locator('#history-results [data-picture="helix"]').is_visible()
+    assert photo.evaluate("state.moods[0].cause")=="生活"
+    backup=photo.evaluate("exportBundle()")
+    assert '"helix"' in backup and "data:image" not in backup
+    photo.click("#remove-picture")
+    photo.click("#mood-submit")
+    photo.reload()
+    assert not photo.locator("[data-picture]").count()
+    assert photo.input_value("#mood-text")=="一只小鸟"
+    assert photo.evaluate("state.moods[0].tag")=="sunny"
+    photo.context.close()
+    print("配图草稿、换图、保存、重开、导出及移除通过")
     print('4 tabs x 5 widths OK')
     page.click('#display-btn')
     page.check('input[value=iris]')

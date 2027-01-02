@@ -18,12 +18,29 @@ const WEATHERS = [
 
 const MOOD_CAUSES = ["工作", "学习", "人际", "家庭", "感情", "身体", "睡眠", "生活", "其他"];
 
+// 记录只引用内置图片。日期只用于推荐，保存后始终按原编号回看。
+const JOURNAL_SCENES = ["robin", "lake", "balloon", "sail", "cabin"];
+const JOURNAL_PICTURES = {
+  robin: "湖畔小鸟", lake: "湖边灯塔", balloon: "山谷热气球",
+  sail: "风中帆船", cabin: "暮色木屋", helix: "螺旋星云"
+};
+function journalPicture(id) {
+  return typeof id === "string" && Object.hasOwn(JOURNAL_PICTURES, id) ? id : null;
+}
+
+function featuredScene(date, offset = 0) {
+  const day = Date.parse(date + "T00:00:00Z") / 86400000;
+  const n = JOURNAL_SCENES.length;
+  return JOURNAL_SCENES[((day + offset) % n + n) % n];
+}
+
 // 旧记录和空选项没有强度，避免把缺失值当成较弱的心情。
 function moodDetails(entry) {
   const intensity = entry?.intensity;
   return {
     cause: MOOD_CAUSES.includes(entry?.cause) ? entry.cause : "",
     intensity: Number.isInteger(intensity) && intensity >= 1 && intensity <= 10 ? intensity : null,
+    picture: journalPicture(entry?.picture),
   };
 }
 
@@ -107,17 +124,6 @@ const COMMENTS = {
 };
 
 const PRIORITY = ["storm", "rain", "muggy", "overcast", "fog", "sunny", "cloudy"];
-
-// 记下天气后随机弹出的有梗提示，按当天天气选。
-const MOOD_TOAST = {
-  sunny: ["今天的你，主打一个发光", "电量满格，已记录", "这份好心情，存档了"],
-  cloudy: ["多云但不慌，记下了", "状态一般，也值得记一笔", "先存着，等风来"],
-  overcast: ["低电量的一天，已记录", "先按下，不评价", "阴天也没关系，记下来了"],
-  rain: ["抱抱，今天先这样", "雨天已存档，会过去的", "难过也记下来了，不用硬撑"],
-  storm: ["先别炸，已经帮你记下来了", "火气已存档，别做冲动决定", "今天的小炮仗，先收着"],
-  muggy: ["闷着的一天，记下了", "高压锅先泄压，已记录", "烦躁已存档，透口气"],
-  fog: ["迷糊的一天，先记下来", "人形问号已存档", "想不清楚也没关系，记着了"],
-};
 
 /* ============================================================
    二、基础工具与日期

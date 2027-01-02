@@ -120,36 +120,54 @@ function removeCustomQuest(id) {
   return commit();
 }
 
-function recordCooler(original, result) {
-  state = Object.assign({}, state, {
-    coolerLogs: [
-      {
-        id: uid(),
-        createdAt: Date.now(),
-        original: original.slice(0, 1000),
-        rewritten: result.rewritten,
-        level: result.level,
-        score: result.score,
-        waitMin: result.waitMin,
-      },
-    ]
-      .concat(state.coolerLogs)
-      .slice(0, 30),
-  });
-  return commit();
+// rewritten 始终是生成的初稿，旧记录没有 finalText 时仍可直接回看。
+function coolerSavedText(log) {
+  return typeof log.finalText === "string" && log.finalText.trim() ? log.finalText : log.rewritten;
+}
+
+function recordCooler(original, result, edit = result.rewritten) {
+  const log = {
+    id: uid(), createdAt: Date.now(), original, rewritten: result.rewritten,
+    level: result.level, score: result.score, waitMin: result.waitMin,
+  };
+  if (edit !== result.rewritten) log.finalText = edit;
+  state = { ...state, coolerLogs: [log, ...state.coolerLogs].slice(0, 30) };
+  return commit(false) ? log.id : null;
+}
+
+// 只更新正在编辑的那一条，不按列表位置查找，也不让失败的写入污染历史。
+function persistCoolerEdit() {
+  const u = ui.cooler;
+  if (!u.logId) {
+    // 初稿写入时空间不足，允许连同修改一起重试。
+    u.logId = recordCooler(u.text, u.result, u.edit);
+    return !!u.logId;
+  }
+  const index = state.coolerLogs.findIndex(log => log.id === u.logId);
+  const log = state.coolerLogs[index];
+  if (!log || log.original !== u.text || log.rewritten !== u.result.rewritten) return false;
+  const coolerLogs = state.coolerLogs.slice();
+  coolerLogs[index] = { ...log, finalText: u.edit };
+  state = { ...state, coolerLogs };
+  return commit(false);
 }
 
 function coolerLogDelete(id) {
   const u = ui.cooler;
   if (u.confirmId === id) {
-    state = Object.assign({}, state, { coolerLogs: state.coolerLogs.filter((l) => l.id !== id) });
+    state = { ...state, coolerLogs: state.coolerLogs.filter(log => log.id !== id) };
     u.confirmId = null;
-    commit();
-    renderCooler();
+    if (commit(false) && u.logId === id) {
+      clearCoolerResult();
+      u.text = "";
+      renderCooler();
+      document.getElementById("cooler-text")?.focus?.({preventScroll:true});
+      return;
+    }
   } else {
     u.confirmId = id;
-    renderCooler();
   }
+  renderCoolerHistory();
 }
 
 function setAlarmClock(patch) {

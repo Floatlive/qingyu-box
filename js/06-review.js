@@ -148,6 +148,7 @@ function trendNote(entry) {
     <strong>${weatherGlyph(entry.weather, "life-icon")}${formatCnDate(entry.date)} · ${label}</strong>
     <span>${cause}${intensity ? "  " + intensity + "/10" : ""}</span></div>
     <p>${esc(entry.text) || "这一天只选了心情。"}</p>
+    ${pictureHtml(entry.picture)}
     <button type="button" class="text-action" onclick="editJournalDay('${entry.date}')">${calendarEditLabel(entry.date)}</button>`;
 }
 

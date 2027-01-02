@@ -1,5 +1,7 @@
 function lifeIcon(name, cls) {
   const shapes = {
+    bookmark: '<path d="M7 3h10a2 2 0 0 1 2 2v16l-7-4.5L5 21V5a2 2 0 0 1 2-2Z" fill="currentColor" fill-opacity=".1"/><path d="M9 8h6"/>',
+    picture: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9.5" r="1.6"/><path d="m4 17 4-4 3 3 5-6 5 6"/>',
     envelope: '<rect x="2" y="5" width="20" height="15" rx="3" fill="currentColor" fill-opacity=".08"/><path d="m3 7 9 7 9-7M3 18l6-6m6 0 6 6"/>',
     calendar: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 15h2m4 0h2"/>',
     sunny: '<circle cx="12" cy="12" r="4" fill="currentColor" fill-opacity=".18"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4"/>',

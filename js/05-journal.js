@@ -18,7 +18,7 @@ function readJournalDrafts() {
         if (typeof draft?.text !== "string" || draft.text.length > 200) continue;
         const tag = MOOD_TAGS.some(item => item.id === draft.tag) ? draft.tag : null;
         const details = moodDetails(draft);
-        if (draft.text.trim() || tag || details.cause || details.intensity) {
+        if (draft.text.trim() || tag || details.cause || details.intensity || details.picture) {
           drafts.set(date, { text: draft.text, tag, ...details });
         }
       } catch { /* Ignore just this damaged draft. */ }
@@ -51,8 +51,9 @@ function captureDraft() {
   const u = ui.weather;
   const saved = state.moods.find(m => m.date === u.editDate);
   const changed = u.text !== (saved?.text || "") || u.tag !== (saved?.tag || null)
-    || u.cause !== (saved?.cause || "") || u.intensity !== (saved?.intensity || null);
-  if (changed && (u.text.trim() || u.tag || u.cause || u.intensity)) {
+    || u.cause !== (saved?.cause || "") || u.intensity !== (saved?.intensity || null)
+    || u.picture !== (saved?.picture || null);
+  if (changed && (u.text.trim() || u.tag || u.cause || u.intensity || u.picture)) {
     storeDraft(u.editDate, { text: u.text, tag: u.tag, ...moodDetails(u) });
   } else if (drafts.has(u.editDate) || pendingDrafts.has(u.editDate)) {
     storeDraft(u.editDate, null);

@@ -1,15 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 128 128">
   <defs>
-    <linearGradient id="lake" x1="0" y1="0" x2=".45" y2="1">
-      <stop stop-color="#4baed0"/>
-      <stop offset="1" stop-color="#185681"/>
-    </linearGradient>
+    <clipPath id="binding"><rect width="128" height="128" rx="30"/></clipPath>
   </defs>
-  <rect width="64" height="64" rx="16" fill="url(#lake)"/>
-  <circle cx="42" cy="19" r="9" fill="#ffd183"/>
-  <path d="M8 31l14-4 12-16 7 18 15-4-11 19-22 2Z" fill="#fffdf4"/>
-  <path d="M8 31l24 4 24-10-25 16Z" fill="#98d3e6"/>
-  <path d="M34 11l-2 24-10-8Z" fill="#caebf1"/>
-  <path d="M8 31l24 4-9 11Z" fill="#e9fafb"/>
-  <path d="M16 50q8 3 16 0t16 0" fill="none" stroke="#b9eafa" stroke-width="3.2" stroke-linecap="round"/>
+  <g clip-path="url(#binding)">
+    <path fill="#1b658e" d="M0 0h128v128H0z"/>
+    <circle fill="#ffc063" cx="37" cy="50" r="23"/>
+    <path fill="#ffd074" d="M78 31h14v13H78z"/>
+    <path fill="#fff9e9" d="M65 32 83 16q2-1.8 4 0l18 16z"/>
+    <path fill="#fff9e9" d="M65 43h40v6H65zM74 48h22l7 37H67z"/>
+    <path fill="#fa7b53" d="M73 54h24l1.8 9H71.2z"/>
+    <path fill="#1b658e" fill-opacity=".1" d="M86 48h10l7 37H86z"/>
+    <path fill="#68c8c9" d="M0 56Q28 57 64 78q35-13 64-19v40H0z"/>
+    <path fill="#104869" d="M0 67q34 1 64 17 30-16 64-17v61H0z"/>
+    <path fill="#fff9e9" d="M11 80q0-3 3-3c15 0 33 3 47 13v20C44 100 30 97 14 97q-3 0-3-3zM117 80q0-3-3-3c-15 0-33 3-47 13v20c17-10 31-13 47-13q3 0 3-3z"/>
+  </g>
 </svg>

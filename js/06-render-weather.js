@@ -23,12 +23,12 @@ const ui = {
     text: "", tag: null, editDate: todayKey(now0), localDay: todayKey(now0),
     calY: now0.getFullYear(), calM: now0.getMonth(), selected: todayKey(now0),
     confirmId: null, removed: null, discardConfirm: false, hydrated: false,
-    cause: "", intensity: null, detailsOpen: false,
+    cause: "", intensity: null, picture: null, detailsOpen: false,
     writingCue:null, letterOpen:false, letterMode:"listen", letterBusy:false, letter:null, letterNotice:"",
     trendDate: null, promptIndex: 0, query: "", filter: "", causeFilter: "", favoritesOnly: false, limit: 21, range: null, period: "last7", moreTags: false,
     aiBusy: false, aiMsg: null, aiOpen: false },
   quest: { maxMinutes: 0, limit: 10, openForm: false, text: "", difficulty: "easy", minutes: "15", error: null, confirmId: null },
-  cooler: { text: "", edit: "", result: null, until: null, copied: false, confirmId: null },
+  cooler: { text: "", edit: "", result: null, logId: null, saveFailed: false, until: null, copied: false, confirmId: null },
   alarm: {
     newTime: "22:00",
     newLabel: "",
@@ -149,7 +149,7 @@ function updateDraftControls() {
   // Typing updates the editor in place. Never offer an example over a draft.
   const example = DEMO && document.getElementById("demo-first-letter");
   if (example) {
-    const showExample = date === todayKey() && !u.text && !u.tag && !u.letterOpen && !u.writingCue;
+    const showExample = date === todayKey() && !u.text && !u.tag && !u.picture && !u.letterOpen && !u.writingCue;
     example.hidden = !showExample;
     document.getElementById("demo-quest").hidden = !showExample;
     document.getElementById("letter-open").hidden = showExample;
@@ -158,11 +158,20 @@ function updateDraftControls() {
 
   const pending = pendingDrafts.has(date);
   const status = document.getElementById("draft-status");
-  const saved = state.moods.some(m => m.date === date);
-  status.textContent = pending ? (hasDraft ? "仅暂存在此页面，关闭前请另存" : "本机草稿清理失败")
-    : hasDraft ? "草稿已存本机" : saved ? "已有记录" : "草稿仅存本机";
-  if (DEMO) status.textContent = hasDraft ? "草稿 · 刷新后清除" : saved ? "体验记录 · 刷新后清除" : "体验版 · 刷新后重置";
+  const canRecord = !!(u.text.trim() || u.tag);
+  const recorded = state.moods.some(m => m.date === date);
+  const saved = recorded && !hasDraft && canRecord;
+  // 不把配图草稿当成日记，也不把暂存在当前页的文字说成已落盘。
+  const message = pending ? (hasDraft ? "仅暂存在此页面，关闭前请另存" : "本机草稿清理失败")
+    : hasDraft && !canRecord ? "选心情或写一句再保存"
+    : hasDraft ? (DEMO ? "草稿 · 刷新后清除" : "草稿已存本机")
+    : saved ? (DEMO ? "已记录 · 刷新后清除" : "日记已保存")
+    : recorded ? "原记录保留中"
+    : DEMO ? "体验版 · 刷新后重置" : "选心情或写一句";
+  if (status.textContent !== message) status.textContent = message;
+  status.setAttribute?.("data-state", pending ? "error" : saved ? "saved" : hasDraft ? "draft" : "empty");
   status.classList?.toggle?.("warning", pending);
+  document.getElementById("mood-submit").disabled = !canRecord || saved;
   const discard = document.getElementById("discard-draft");
   discard.hidden = !hasDraft;
   discard.textContent = u.discardConfirm ? "确认放弃" : "放弃草稿";
@@ -225,11 +234,83 @@ function toggleMoodDetails() {
 
 function updateMoodDetails() {
   Object.assign(ui.weather, moodDetails({
+    picture: ui.weather.picture,
     cause: document.getElementById("mood-cause").value,
     intensity: Number(document.getElementById("mood-intensity").value),
   }));
   captureDraft();
   updateDraftControls();
+}
+
+function pictureHtml(id) {
+  const key = journalPicture(id);
+  if (!key) return "";
+  const credit = key === "helix" ? " · Courtesy NASA/JPL-Caltech" : "";
+  return `<span class="journal-picture" data-picture="${key}" role="img" aria-label="${JOURNAL_PICTURES[key]}${credit}"></span>`;
+}
+
+function picturePreview() {
+  const id = ui.weather.picture;
+  if (!id) return "";
+  return `<div class="picture-preview">
+    <button type="button" aria-label="更换配图，当前为${JOURNAL_PICTURES[id]}" onclick="togglePictures()">
+      ${pictureHtml(id)}
+    </button>
+    <button type="button" id="remove-picture" aria-label="移除配图" onclick="choosePicture(null)">×</button>
+  </div>`;
+}
+
+function pictureOptions(offset) {
+  const u = ui.weather;
+  const scene = featuredScene(u.editDate, offset);
+  const label = offset ? "湖畔风景" : u.editDate === todayKey() ? "今日精选" : "当日精选";
+  const option = (id, title) => `<button type="button" data-choice="${id}" aria-pressed="${u.picture === id}"
+      onclick="choosePicture('${id}')">${pictureHtml(id)}<span>${title}</span></button>`;
+  return `<div class="picture-options">
+    ${option(scene, label)}
+    ${option("helix", JOURNAL_PICTURES.helix)}
+  </div>
+  <div class="picture-footer">
+    <button type="button" id="next-picture" class="text-action" onclick="showPictures(${(offset + 1) % JOURNAL_SCENES.length})">换一幅风景</button>
+    <small>Courtesy NASA/JPL-Caltech</small>
+  </div>`;
+}
+
+// 只更新选图区域，让正文、光标、已经打开的回信和输入法状态保持原样。
+function showPictures(offset = 0) {
+  const box = document.getElementById("picture-options");
+  const browsing = !box.hidden;
+  box.innerHTML = pictureOptions(offset);
+  box.hidden = false;
+  document.getElementById("picture-preview").hidden = true;
+  document.getElementById("picture-toggle").setAttribute("aria-expanded", "true");
+  const focus = browsing ? "#next-picture" : '[aria-pressed="true"]';
+  (box.querySelector(focus) || box.querySelector("button")).focus({preventScroll:true});
+  box.scrollIntoView({block:"nearest"});
+}
+
+function togglePictures() {
+  const box = document.getElementById("picture-options");
+  if (box.hidden) return showPictures();
+  box.hidden = true;
+  box.innerHTML = "";
+  document.getElementById("picture-preview").hidden = false;
+  const button = document.getElementById("picture-toggle");
+  button.setAttribute("aria-expanded", "false");
+  button.focus({preventScroll:true});
+}
+
+function choosePicture(id) {
+  if (id !== null && !journalPicture(id)) return;
+  ui.weather.picture = id;
+  captureDraft();
+  updateDraftControls();
+  const preview = document.getElementById("picture-preview");
+  preview.innerHTML = picturePreview();
+  const trigger = document.getElementById("picture-toggle");
+  trigger.querySelector("span").textContent = id ? "换图" : "配图";
+  if (id) togglePictures();
+  else trigger.focus({preventScroll:true});
 }
 
 function renderWeather() {
@@ -258,9 +339,6 @@ function renderWeather() {
     { label: "焦虑 · 有压力", weather: "muggy" },
     { label: "迷茫 · 理不清", weather: "fog" },
   ];
-  const trimmed = u.text.trim();
-
-
   syncSceneTone();
   let html = journalIntro();
 
@@ -284,7 +362,7 @@ function renderWeather() {
       <span>正在${existing ? "编辑" : "补记"} ${t.slice(0,4)}年${formatCnDate(t)}</span>
       <button id="return-today" class="text-action" onclick="editJournalDay(todayKey(), false)">回今天</button>
     </div>`}
-    <div id="mood-tags" role="group" aria-label="情绪状态" style="margin-top:10px;">
+    <div id="mood-tags" role="group" aria-label="情绪状态">
       <div class="mood-common">${commonTags.map(tagButton).join("")}</div>
       ${!u.moreTags && selectedExtra ? `<div class="mood-selected"><span class="tiny muted">已选</span>${tagButton(selectedExtra)}</div>` : ""}
       <div id="mood-more" ${u.moreTags ? "" : "hidden"}>
@@ -296,8 +374,11 @@ function renderWeather() {
     </div>
     <div class="mood-extras">
       <button class="text-action mood-more-toggle" aria-expanded="${u.moreTags}" aria-controls="mood-more" onclick="toggleMoodTags()">${u.moreTags ? "收起心情 −" : "更多心情 ＋"}</button>
+      <button type="button" id="picture-toggle" class="text-action" aria-expanded="false" aria-controls="picture-options" onclick="togglePictures()">${lifeIcon("picture")}<span>${u.picture ? "换图" : "配图"}</span></button>
       <button id="details-toggle" class="text-action" aria-expanded="${u.detailsOpen}" aria-controls="mood-details" onclick="toggleMoodDetails()">${detailsLabel()}</button>
     </div>
+    <div id="picture-options" role="group" aria-label="选择日记配图" hidden onkeydown="if(event.key==='Escape')togglePictures()"></div>
+    <div id="picture-preview">${picturePreview()}</div>
     <div class="detail-fields" id="mood-details" ${u.detailsOpen ? "" : "hidden"}>
       <label>心情原因<select class="txt" id="mood-cause" onchange="updateMoodDetails()">
         <option value="">不填写</option>${causeOptions(u.cause)}
@@ -312,7 +393,7 @@ function renderWeather() {
       <textarea id="mood-text" aria-label="写日记" ${u.writingCue ? 'aria-describedby="cue-question"' : ""} maxlength="200" placeholder="${isToday ? "写下今天值得记住的一刻…" : "还记得那天发生了什么吗？"}" oninput="weatherTyping(this.value)"></textarea>
       <div id="journal-prompt" ${u.text || u.writingCue ? "hidden" : ""}>${promptHtml()}</div>
       <div class="writing-footer">
-        <span id="draft-status" class="tiny muted" role="status"></span>
+        <span id="draft-status" class="tiny muted" role="status" aria-atomic="true"></span>
         <button id="discard-draft" class="text-action" hidden onclick="discardDraft()"></button>
         <button id="cancel-discard" class="text-action" hidden onclick="ui.weather.discardConfirm=false;updateDraftControls()">取消</button>
         <span id="mood-length" class="tiny muted">${u.text.length} / 200</span>
@@ -320,8 +401,8 @@ function renderWeather() {
     </div>
     <div class="compose-actions">
       <button id="letter-open" class="btn" type="button" aria-expanded="${u.letterOpen}" onclick="showLetter()">${lifeIcon("envelope")}心情回信</button>
-      <button id="mood-submit" class="btn primary block" ${!trimmed && !u.tag ? "disabled" : ""} onclick="submitMood()">
-      ${isToday ? (existing ? "更新记录" : "记下今天") : "保存 " + t + " 的记录"}
+      <button id="mood-submit" class="btn primary block" disabled onclick="submitMood()" aria-describedby="draft-status">
+      ${lifeIcon("bookmark")}${existing ? "更新记录" : isToday ? "记下今天" : "保存补记"}
       </button>
       ${DEMO && isToday ? `
         <button id="demo-quest" class="btn" type="button" onclick="tryDemoQuest()">${lifeIcon("quest")}${state.questLogs.some(q=>q.date===t) ? "查看冒险" : "抽个冒险"}</button>
@@ -432,6 +513,7 @@ function renderHistory() {
         <div class="body">
           <p class="meta">${parseKey(m.date).getFullYear()}年${formatCnDate(m.date)} · ${weatherLabel(m.weather)}${labels.has(m.tag) ? " · " + labels.get(m.tag) : ""}${describeDetails(m)}</p>
           <p class="txt-line">${m.text ? esc(m.text) : "只选了标签"}</p>
+          ${pictureHtml(m.picture)}
           <p class="small muted" style="margin-top:2px;">${esc(m.comment)}</p>
           <button id="fav-${m.id}" class="text-action favorite" aria-pressed="${m.favorite === true}" onclick="toggleFavorite('${m.id}')">${m.favorite ? "已收藏" : "收藏"}</button>
           ${isJournalDate(m.date) && m.date <= todayKey() ? `<button class="text-action edit-entry" onclick="editJournalDay('${m.date}')">编辑</button>` : ""}
@@ -518,6 +600,7 @@ function calendarHtml() {
       <div class="body">
         <p class="meta">${formatCnDate(selectedEntry.date)} · ${weatherLabel(selectedEntry.weather)}${describeDetails(selectedEntry)}</p>
         <p class="txt-line">${selectedEntry.text ? esc(selectedEntry.text) : "只选了标签"}</p>
+        ${pictureHtml(selectedEntry.picture)}
         <p class="small muted" style="margin-top:2px;">${esc(selectedEntry.comment)}</p>
       </div>
     </div>`;
@@ -594,7 +677,7 @@ function tryExample() {
 /* One-click entry point for the isolated, offline demo only. */
 function tryDemoLetter() {
   const u = ui.weather;
-  if (!DEMO || u.text || u.tag || u.writingCue || u.editDate !== todayKey()) return;
+  if (!DEMO || u.text || u.tag || u.picture || u.writingCue || u.editDate !== todayKey()) return;
   tryExample();
   u.letterOpen = true;
   u.letterMode = "listen";

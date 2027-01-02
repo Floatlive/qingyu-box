@@ -1279,3 +1279,138 @@ test("试玩捷径按当前风景抽短任务，仍然遵守每天一次",()=>{
     assert.equal(run('ui.weather.lakeScene="rain";tryDemoQuest();state.questLogs.length'),4);
   }
 });
+
+test("每日精选按日轮换，保存后按图片编号回看，旧记录与陌生编号安全回退",()=>{
+  const run=app();
+  assert.equal(run('new Set(Array.from({length:5},(_,i)=>featuredScene(addDays("2028-02-28",i)))).size'),5);
+  assert.equal(run('featuredScene("2026-12-31",1)'),run('featuredScene("2027-01-01")'));
+  assert.equal(run('featuredScene("1968-03-09",5)'),run('featuredScene("1968-03-09")'));
+  for(const key of [null, {}, ["lake"], "constructor","__proto__","https://example.invalid/photo.jpg",'" onload="bad()']){
+    assert.equal(run('moodDetails({picture:'+JSON.stringify(key)+'}).picture'),null);
+    assert.equal(run('pictureHtml('+JSON.stringify(key)+')'),"");
+  }
+  assert.equal(run("moodDetails({}).picture"),null);
+  assert.equal(run("pictureHtml('helix').includes('NASA/JPL-Caltech')"),true);
+});
+
+test("选图可独立暂存，按日期恢复，心情、原因与回信不覆盖图片",async()=>{
+  const store=new Map();
+  const first=app(store);
+  first('ui.weather.picture="robin";captureDraft();submitMood()');
+  assert.equal(first('state.moods.length'),0);
+  const run=app(store);
+  assert.equal(run('ui.weather.picture'),"robin");
+  run('editJournalDay(addDays(todayKey(),-1),false)');
+  assert.equal(run('ui.weather.picture'),null);
+  run('editJournalDay(todayKey(),false);toggleMoodTag("sunny");weatherTyping("湖边");document.getElementById("mood-cause").value="生活";updateMoodDetails();submitMood()');
+  assert.equal(run('state.moods[0].picture'),"robin");
+  assert.equal(run('drafts.size'),0);
+  run('ui.weather.picture="helix";captureDraft()');
+  const second=app(store);
+  assert.equal(second('ui.weather.picture'),"helix");
+  second('discardDraft();discardDraft()');
+  assert.equal(second('ui.weather.picture'),"robin");
+  second('ui.weather.picture="helix";captureDraft();submitMood();removeMood(state.moods[0].id);undoMoodDelete()');
+  const json=await second('exportBundle()');
+  assert.doesNotMatch(json,/base64|data:image|https:|NASA/);
+  const restore=app();
+  assert.equal(await restore('importBundle('+JSON.stringify(json)+')'),null);
+  assert.equal(restore('state.moods[0].picture'),"helix");
+  assert.match(restore('trendNote(state.moods[0])'),/data-picture="helix"/);
+  restore('ui.weather.picture=null;captureDraft();submitMood()');
+  assert.equal(restore('state.moods[0].picture'),null);
+  assert.equal(restore('state.moods[0].text'),"湖边");
+});
+
+test("不把日记配图发送给模型，图片编号输入也只接受本机图库",async()=>{
+  const run=app();
+  await run(`${config};let sentBody;
+    globalThis.fetch=async (url,opt)=>{sentBody=opt.body;return {ok:true,json:async()=>({choices:[{message:{content:'{"tag":"rain"}'}}]})}};
+    ui.weather.picture="helix";weatherTyping("天很蓝");runWeatherAi()`);
+  assert.doesNotMatch(run("sentBody"),/picture|helix|data:image/);
+  assert.equal(run("ui.weather.picture"),"helix");
+  assert.equal(run('normalizeData({moods:[{id:"x",date:todayKey(),text:"天很蓝",weather:"sunny",comment:"",picture:"https://example.invalid/pic.jpg"}]}).moods[0].picture'),null);
+});
+
+test("冷静稿只在明确保存后更新，复制和放弃不写入历史",async()=>{
+  const store=new Map(),run=app(store);
+  run('activeTab="cooler";coolerTyping("你怎么又迟到了？我在这里等了半个小时！");runCooler()');
+  const initial=JSON.parse(run("JSON.stringify(state.coolerLogs[0])"));
+  const log=()=>JSON.parse(run("JSON.stringify(state.coolerLogs[0])"));
+  const saved=store.get("qingyu-v1");
+  assert.match(run('document.getElementById("view-cooler").innerHTML'),/保存修改/);
+  const text="我已经到了。\n你大约几点能到？";
+  await run('let clipboard;copyText=async v=>{clipboard=v;return true};editRewrite('+JSON.stringify(text)+');copyCooler()');
+  assert.equal(run("clipboard"),text);
+  assert.equal(store.get("qingyu-v1"),saved);
+  assert.equal(run("saveCoolerEdit()"),true);
+  assert.deepEqual(log(),{...initial,finalText:text});
+  assert.equal(run("ui.cooler.until!==null"),true);
+  assert.equal(run("saveCoolerEdit()"),false);
+  assert.equal(run("state.coolerLogs.length"),1);
+  await run('editRewrite("还有新想法");copyCooler()');
+  assert.equal(run("clipboard"),"还有新想法");
+  assert.equal(log().finalText,text);
+  const backup=await run("exportBundle()");
+  assert.doesNotMatch(backup,/还有新想法/);
+  run('discardCoolerEdit()');
+  assert.equal(run("ui.cooler.edit"),text);
+  assert.equal(run("ui.cooler.copied"),false);
+  const restored=app();
+  assert.equal(await restored("importBundle("+JSON.stringify(backup)+")"),null);
+  for(const check of [app(store),restored]){
+    const markup=check('activeTab="cooler";renderCooler();document.getElementById("view-cooler").innerHTML');
+    assert.ok(markup.includes(text));
+    assert.ok(markup.includes(initial.original));
+    assert.ok(markup.includes(initial.rewritten));
+    assert.equal(check("coolerSavedText(state.coolerLogs[0])"),text);
+  }
+});
+
+test("冷静旧版记录可回看，空定稿回退，重复导入不覆盖本机版本",async()=>{
+  const run=app();
+  await run('importBundle(JSON.stringify({coolerLogs:[{id:"old",rewritten:"旧版文字"},{id:"bad",original:"<原文>",rewritten:"保留初稿",finalText:"   "}]}))');
+  assert.equal(run('coolerSavedText(state.coolerLogs[0])'),"旧版文字");
+  assert.equal(run('coolerSavedText(state.coolerLogs[1])'),"保留初稿");
+  const markup=run('activeTab="cooler";renderCooler();document.getElementById("view-cooler").innerHTML');
+  assert.doesNotMatch(markup,/undefined|<原文>|Invalid Date/);
+  assert.match(markup,/&lt;原文&gt;/);
+  await run('importBundle(JSON.stringify({coolerLogs:[{id:"old",rewritten:"另一份"}]}))');
+  assert.equal(run('state.coolerLogs[0].rewritten'),"旧版文字");
+});
+
+test("连续保存只改目标记录，不能用空白内容、旧标签页或删除后的操作覆盖历史",()=>{
+  const store=new Map(),run=app(store);
+  run('activeTab="cooler";coolerTyping("你好");runCooler();editRewrite("先聊聊");saveCoolerEdit();coolerTyping("晚点到");runCooler();editRewrite("改成明天");saveCoolerEdit()');
+  run('editRewrite("改为周四");saveCoolerEdit()');
+  assert.equal(run('state.coolerLogs.map(coolerSavedText).join()'),"改为周四,先聊聊");
+  assert.equal(run('editRewrite("    ");saveCoolerEdit()'),false);
+  assert.equal(run('state.coolerLogs[0].finalText'),"改为周四");
+  run('discardCoolerEdit();let toDelete=state.coolerLogs[0].id;coolerLogDelete(toDelete);coolerLogDelete(toDelete)');
+  assert.equal(run("saveCoolerEdit()"),false);
+  assert.equal(run('state.coolerLogs.map(coolerSavedText).join()'),"先聊聊");
+  run('coolerTyping("稍后见");runCooler();editRewrite("未保存的内容")');
+  const other=app(store);
+  other('weatherTyping("另一页的日记");submitMood()');
+  const latest=store.get("qingyu-v1");
+  assert.equal(run("saveCoolerEdit()"),false);
+  assert.equal(run('ui.cooler.edit'),"未保存的内容");
+  assert.equal(store.get("qingyu-v1"),latest);
+});
+
+test("冷静稿写入失败仍可重试，保存反馈只在成功后出现",()=>{
+  const store=new Map(),run=app(store);
+  run('activeTab="cooler";coolerTyping("等了很久");const write=localStorage.setItem;localStorage.setItem=()=>{throw Error("full")};runCooler()');
+  assert.equal(run("state.coolerLogs.length"),0);
+  assert.equal(run('editRewrite("第一次定稿");saveCoolerEdit()'),false);
+  assert.equal(run("ui.cooler.edit"),"第一次定稿");
+  assert.equal(run("localStorage.setItem=write;saveCoolerEdit()"),true);
+  assert.equal(run("state.coolerLogs.length"),1);
+  assert.equal(run('state.coolerLogs[0].finalText'),"第一次定稿");
+  assert.equal(run('localStorage.setItem=()=>{throw Error("full")};editRewrite("第二次定稿");saveCoolerEdit()'),false);
+  assert.equal(run('state.coolerLogs[0].finalText'),"第一次定稿");
+  assert.equal(run('ui.cooler.edit'),"第二次定稿");
+  assert.equal(run("localStorage.setItem=write;saveCoolerEdit()"),true);
+  assert.equal(run('state.coolerLogs[0].finalText'),"第二次定稿");
+  assert.equal(run("state.coolerLogs.length"),1);
+});

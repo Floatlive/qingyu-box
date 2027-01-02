@@ -31,8 +31,6 @@ function weatherTyping(v) {
   document.getElementById("mood-length").textContent = v.length + " / 200";
   const live = document.getElementById("weather-live");
   if (live) live.innerHTML = weatherLiveHtml();
-  const btn = document.getElementById("mood-submit");
-  if (btn) btn.disabled = !v.trim() && !ui.weather.tag;
 }
 function toggleWeatherAiPanel() {
   ui.weather.aiOpen = !ui.weather.aiOpen;
@@ -92,9 +90,23 @@ function toggleMoodTag(id) {
 function submitMood() {
   if (checkJournalDay()) return;
   const { text, tag, editDate } = ui.weather;
-  const weather = mapMood(text.trim(), tag);
-  if (!saveMood(text, tag, editDate)) return;
-  toast(editDate === todayKey() ? pick(MOOD_TOAST[weather], `${editDate}|toast|${weather}`) : `已保存 ${editDate} 的记录`);
+  if (!text.trim() && !tag) return;
+  if (!saveMood(text, tag, editDate)) {
+    const status = document.getElementById("draft-status");
+    status.textContent = pendingDrafts.has(editDate) ? "写入失败，关闭前请另存" : "未保存，请重试";
+    status.setAttribute?.("data-state", "error");
+    return;
+  }
+  const status = document.getElementById("draft-status");
+  if (!pendingDrafts.has(editDate)) showSaveMotion(status, "just-saved");
+}
+
+// 只在这次保存时播放，关闭静止模式后不补播。
+function showSaveMotion(element, name) {
+  if (document.documentElement.dataset?.motion === "still" ||
+      !globalThis.matchMedia?.("(prefers-reduced-motion: no-preference)").matches) return;
+  element.classList.add(name);
+  element.onanimationend = element.onanimationcancel = () => element.classList.remove(name);
 }
 function moodDelete(id) {
   if (ui.weather.confirmId === id) {
@@ -176,28 +188,47 @@ function customQuestDelete(id) {
 }
 
 // —— 吵架冷静器 ——
+function clearCoolerResult() {
+  Object.assign(ui.cooler, { result: null, logId: null, saveFailed: false, copied: false,
+    until: null, edit: "", confirmId: null });
+}
+
 function coolerTyping(value) {
   const u = ui.cooler;
-  if (u.result && u.text.trim() !== value.trim()) {
-    // Leave the original textarea mounted to preserve selection and IME input.
-    Object.assign(u, { result: null, copied: false, until: null, edit: "" });
-    document.getElementById("cooler-result")?.remove();
-  }
+  if (u.result && u.text !== value) clearCoolerResult();
   u.text = value;
-  document.getElementById("cooler-count").textContent = value.length + " / 1000";
+  const count = document.getElementById("cooler-count");
+  if (count) count.textContent = value.length + " / 1000";
   const button = document.getElementById("cooler-submit");
   if (button) button.disabled = !value.trim();
 }
+
 function runCooler() {
-  const original = ui.cooler.text.trim();
-  if (!original) return;
-  const r = coolDown(original);
-  ui.cooler.result = r;
-  ui.cooler.edit = r.rewritten;
-  ui.cooler.copied = false;
-  ui.cooler.until = r.waitMin > 0 ? Date.now() + r.waitMin * 60000 : null;
-  recordCooler(original, r);
+  const u = ui.cooler;
+  if (!u.text.trim() || u.result) return;
+  const r = coolDown(u.text.trim());
+  u.result = r;
+  u.edit = r.rewritten;
+  u.copied = false;
+  u.confirmId = null;
+  u.until = r.waitMin > 0 ? Date.now() + r.waitMin * 60000 : null;
+  u.logId = recordCooler(u.text, r);
+  u.saveFailed = !u.logId;
+  renderCooler();
+  const panel = document.getElementById("cooler-result");
+  panel?.focus?.({preventScroll:true});
+  // 页面本身已为底栏预留滚动间距，只在操作区超出屏幕时移动。
+  document.getElementById("cooler-save")?.scrollIntoView?.({block:"nearest"});
 }
+
+function returnToOriginal() {
+  const change = coolerChange();
+  if ((change.dirty || !change.log) && !window.confirm("放弃未保存的修改，返回原话？")) return;
+  clearCoolerResult();
+  renderCooler();
+  document.getElementById("cooler-text")?.focus?.();
+}
+
 function resetCoolerWait() {
   const r = ui.cooler.result;
   if (r) ui.cooler.until = Date.now() + r.waitMin * 60000;
@@ -220,15 +251,50 @@ function fallbackCopy(text) {
   return ok;
 }
 function copyLabel() {
-  return ui.cooler.copied ? "已复制" : coolerWaiting() ? "复制文字，稍后再发" : "复制冷静版";
+  return ui.cooler.copied ? "已复制" : "复制文字";
 }
+
+function coolerChange() {
+  const u = ui.cooler;
+  const log = state.coolerLogs.find(entry => entry.id === u.logId);
+  const saved = log ? coolerSavedText(log) : u.result?.rewritten;
+  const dirty = u.edit !== saved;
+  const canSave = !!u.result && !!u.edit.trim() && (dirty || !u.logId);
+  return { log, saved, dirty, canSave };
+}
+
 function editRewrite(value) {
-  ui.cooler.edit = value;
-  ui.cooler.copied = false;
-  const button = document.getElementById("cooler-copy");
-  button.disabled = !value.trim();
-  button.textContent = copyLabel();
+  const u = ui.cooler;
+  if (u.confirmId) {
+    u.confirmId = null;
+    renderCoolerHistory();
+  }
+  u.edit = value;
+  u.copied = false;
+  if (u.logId) u.saveFailed = false;
+  updateCoolerControls();
 }
+
+function discardCoolerEdit() {
+  if (!ui.cooler.result) return;
+  const field = document.getElementById("cooler-edit");
+  field.value = coolerChange().saved;
+  editRewrite(field.value);
+  field.focus?.({preventScroll:true});
+}
+
+function saveCoolerEdit() {
+  if (!coolerChange().canSave) return false;
+  const ok = persistCoolerEdit();
+  ui.cooler.saveFailed = !ok;
+  if (ok) {
+    ui.cooler.confirmId = null;
+    renderCoolerHistory();
+  }
+  updateCoolerControls(ok);
+  return ok;
+}
+
 async function copyCooler() {
   const u = ui.cooler;
   const { result, edit } = u;
@@ -236,9 +302,10 @@ async function copyCooler() {
   const ok = await copyText(edit);
   if (u.result !== result || u.edit !== edit) return;
   u.copied = ok;
-  document.getElementById("cooler-copy").textContent = copyLabel();
+  document.getElementById("cooler-copy-label").textContent = copyLabel();
   if (!ok) toast("请选中文字，手动复制");
 }
+
 function coolerTick() {
   const u = ui.cooler;
   const num = document.getElementById("cd-num");
@@ -247,17 +314,8 @@ function coolerTick() {
   if (remain > 0) {
     const s = Math.ceil(remain / 1000);
     num.textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
-    const hint = document.getElementById("cd-hint");
-    if (hint) hint.textContent = "结束前不鼓励发送。你仍然可以复制，只是先不必发出去。";
   } else {
     num.textContent = "等待结束";
-    const copy = document.getElementById("cooler-copy");
-    if (copy) {
-      copy.classList.remove("ghost");
-      copy.textContent = copyLabel();
-    }
-    const hint = document.getElementById("cd-hint");
-    if (hint) hint.textContent = "如果你还想发，可以用上面的冷静版。";
     const again = document.getElementById("cd-again");
     if (again) again.style.display = "block";
   }

@@ -1,6 +1,6 @@
 # 晴雨匣 · Qingyu Box
 
-**[直接体验晴雨匣 v2.10.2](https://qingyu-box-demo-26.clearcanopy128.chatgpt.site)** · 手机和电脑都能打开，无需登录或下载。
+**[下载 v2.11.0 离线试玩版](https://github.com/Floatlive/qingyu-box/raw/refs/heads/main/demo/QingyuBox-Demo.html?download=1)** · [试玩包 ZIP](https://github.com/Floatlive/qingyu-box/raw/refs/heads/main/demo/QingyuBox-Demo.zip) · [旧版在线演示 v2.10.2](https://qingyu-box-demo-26.clearcanopy128.chatgpt.site)
 
 打开就能看到细雨落在湖面上。点横幅里的「日落」「细雨」「星夜」切换，右下角可暂停。
 
@@ -8,29 +8,51 @@
 
 在线和离线体验版均使用本地规则，不连接 AI 模型。刷新后恢复 13 条虚构日记，试写内容会清除。请勿在体验版中保存重要日记。
 
-**[下载晴雨匣 v2.10.2 Windows 个人版](https://github.com/Floatlive/qingyu-box/raw/refs/heads/main/downloads/QingyuBox-v2.10.2-Windows.zip)**
+**[下载晴雨匣 v2.11.0 Windows 个人版](https://github.com/Floatlive/qingyu-box/raw/refs/heads/main/downloads/QingyuBox-v2.11.0-Windows.zip)**
 
 完整解压至固定文件夹，双击「启动晴雨匣.cmd」。个人版可保存日记，接入模型需自行配置「AI 设置」。升级前先保存草稿，在旧版「备份」中导出 JSON。请保留原文件，确认新版能读到记录再整理。
 
-**[下载晴雨匣 v2.10.2 试玩包（ZIP）](https://github.com/Floatlive/qingyu-box/raw/refs/heads/main/demo/QingyuBox-Demo.zip)** · [单文件版（HTML）](https://github.com/Floatlive/qingyu-box/raw/refs/heads/main/demo/QingyuBox-Demo.html?download=1)
-
-下载 ZIP 后解压，用 Edge 或 Chrome 打开 `QingyuBox-Demo.html` 即可离线体验。
-
-**Current application version: v2.10.2**
+**Current application version: v2.11.0**
 
 A local-first AI journal for recording feelings, organizing everyday life, and
 winding down before bed. It runs in desktop and mobile browsers, with a Simplified Chinese interface,
 adjustable display settings and local storage for personal records.
+
+## v2.11.0 · 心情日记
+
+用 Edge 或 Chrome 打开试玩文件 `QingyuBox-Demo.html`。选个心情，写一句话，点「记下今天」。只选心情也可以保存。个人版在输入框下方区分草稿和已保存的日记，改动后可以直接更新当天的记录。
+
+新图标把湖畔灯塔和翻开的日记画在一起。应用左上角与浏览器标签共用同一份 SVG，Windows 快捷方式图标包含从 16 到 256 像素的七档尺寸。
+
+![晴雨匣桌面试玩版，湖畔灯塔下方是心情日记和近七天回顾](assets/screenshots/journal-desktop.png)
+
+<p>
+  <img src="assets/screenshots/journal-mobile.png" alt="手机上选了平淡心情，写下一句日记，草稿等待保存" width="31%">
+  <img src="assets/screenshots/pictures.png" alt="在心情下方展开配图，选择今日精选或螺旋星云" width="31%">
+  <img src="assets/screenshots/cooler-mobile.png" alt="在冷静版信纸上改写一句话，复制和保存分别操作" width="31%">
+</p>
+
+截图来自离线试玩版，使用虚构记录。桌面视口为 1440 × 940，手机视口为 390 × 844。还可查看[日落暖杏](assets/screenshots/journal-sunset.png)、[星夜蓝紫](assets/screenshots/journal-stars.png)和[夜间布局](assets/screenshots/journal-night.png)。
+
+### 冷静一下
+
+写下原话，点「生成冷静版」，可以直接在信纸上改。生成时会保留原话和初稿，只有点「保存修改」才会更新定稿。「复制文字」只复制当前输入框里的内容，「放弃修改」恢复到上次保存的版本。
+
+「最近改写」先显示已保存的文字，展开可对照原话和初稿。个人版的 JSON 备份包含已保存的版本。未保存的修改不会随备份带走，刷新后也会丢失。试玩版刷新会重置全部示例。
+
+### 日记配图
+
+在心情图标下点「配图」，选当天的风景或螺旋星云。「换一幅风景」可浏览湖畔小鸟、湖边灯塔、山谷热气球、风中帆船和暮色木屋。选中后点图片可更换，右上角的 × 可移除。配图可以单独暂存为草稿，选一个心情或写下文字后即可保存日记。日历、回顾和心情记录都能看到原图。
+
+精选按日记日期轮换。每条日记仅保存一个内置图片编号，随个人版 JSON 备份恢复，不使用旧版图库，也不把图片发送给 AI。试玩版刷新会重置。
+
+螺旋星云采用 [PIA15817](https://www.jpl.nasa.gov/images/pia15817-the-helix-nebula-unraveling-at-the-seams/) 的 768 像素 JPEG，随应用离线提供。Courtesy NASA/JPL-Caltech. [JPL 图片使用说明](https://www.jpl.nasa.gov/jpl-image-use-policy/)
 
 ## v2.10.2 · 四个常用页面
 
 - 修复冒险和冷静页面横幅显示 `undefined` 的问题。手机底栏和电脑侧栏保留心情日记、生活冒险、冷静一下、睡前时光。
 - 移除每日新知、内置题库、识图和日记中的相关推荐。新版备份不含旧冷知识与配图，导入旧文件会跳过这些内容。
 - 个人版在原浏览器、原文件位置检测到旧收藏或自选条目时，会提示清理。确认后只删除这些条目及关联的专属配图。取消后下次打开会再提示。试玩版不访问个人版存储。已导出的旧 JSON 文件保持原样。
-
-![晴雨匣桌面试玩版，灯塔下方是心情日记和近七天回顾](assets/screenshots/journal-desktop.png)
-
-[日落暖杏](assets/screenshots/journal-sunset.png) · [星夜蓝紫](assets/screenshots/journal-stars.png) · [手机布局](assets/screenshots/journal-mobile.png) · [夜间布局](assets/screenshots/journal-night.png) · 截图均使用虚构日记。
 
 - **随风景换色**　细雨是湖蓝，日落是暖杏，星夜是蓝紫。亮色模式下也能看星夜。想保持固定颜色，可以在显示设置里选松绿、湖蓝或鸢尾紫。个人版保留原有的固定配色选择。
 - **随景写作**　在空白日记里点「日落」，再点「换一句」，会先轮换四个黄昏问题，再回到常规题库。细雨和星夜也各有四题。点「围绕它写」后，切景不会换掉已经固定的问题。共 26 个内置问题，体验版可填入例句并查看本地回信。
@@ -143,7 +165,7 @@ Search all journal entries by text, date, tag or cause. Combine a review date ra
 | --- | --- |
 | Mood journal · 心情 | Write today’s entry or select an earlier date. Keep separate drafts by day, undo the latest deletion, choose from 21 mood tags, optionally add a cause and intensity (1–10), and review mood and adventure days together. Navigate the calendar with arrow keys. |
 | Daily adventures · 冒险 | Choose a duration and draw a daily activity, complete or skip it, restore a past task to pending without losing access to it, track completion history, seven-day activity and streaks, and add custom tasks. |
-| Cool-down space · 冷静 | Rewrite heated messages using local rules, review, edit and copy the result, open breathing practice or take a suggested timed pause, and review recent rewrites. |
+| Cool-down space · 冷静 | Edit an offline rewrite and save the final wording alongside the original and the first draft. Copying takes the text currently in the editor. Review recent messages or open breathing practice. |
 | Bedtime routines · 入睡 | Capture and complete bedtime tasks, save something to look forward to tomorrow, set sleep/wake times and weekday reminders, and follow a breathing exercise. |
 
 - **Optional AI:** generate a journal reply or classify a written mood
@@ -214,8 +236,9 @@ index.html                  Application shell
 css/style.css               Responsive theme
 css/landscape.css           Day and night scene, layout and mood controls
 css/lakeside.css            Responsive lakeside journal and tool layouts
-assets/qingyu.svg           Paper boat app icon and favicon
+assets/qingyu.svg           Lighthouse and journal app icon and favicon
 assets/qingyu.ico           Optional Windows shortcut icon
+tools/icon.py               Rebuild the Windows icon from the app SVG
 assets/lakeside*.jpg        Local illustrations for daytime views
 assets/fluent/              Legacy weather and tool icons with license
 js/01-core.js               Mood definitions and helpers
@@ -271,10 +294,16 @@ behavior and mocked provider responses.
 node --test tests/*.test.cjs
 ```
 
-The optional browser test requires Python, Playwright and Chromium.
-Run `python tests/journal.py` for the personal edition and `python tests/demo.py`
-for the packaged offline demo. Set `CHROMIUM_PATH` to use an existing Chrome
-or Chromium executable.
+The optional browser tests require Python, Playwright and Chromium. Set `CHROMIUM_PATH` to use an existing Chrome or Chromium executable.
+
+```sh
+python tests/journal.py
+python tests/mobile.py
+python tests/cooler.py
+python tests/demo.py
+```
+
+The mobile tests exercise 320, 360 and 390 CSS pixels, draft recovery, save feedback, scrolling and reduced motion. The rewrite tests use isolated profiles and a mock clipboard, then download and restore an actual JSON backup. Run `python tools/icon.py` to rebuild the Windows icon after editing the SVG.
 
 The v2.10.2 browser tests verify the titles and check for missing values. A temporary profile checks that cleanup preserves unrelated IndexedDB keys and object stores. The demo checks cover all four views and both home-screen shortcuts at
 nine simulated widths from 320 to 1920 CSS pixels. The offline flow exercises

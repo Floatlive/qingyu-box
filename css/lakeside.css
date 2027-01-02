@@ -109,7 +109,10 @@
   background:transparent;border-radius:12px;padding:8px 0;gap:4px;color:var(--ink);font-size:.9375rem
 }
 #app .mood-common .chip[data-mood]:hover{background:var(--line-soft)}
-#app .mood-common .chip[data-mood].on{box-shadow:inset 0 0 0 2px var(--mood-color);background:var(--mood-wash)}
+#app .mood-common .chip[data-mood].on{
+  box-shadow:inset 0 0 0 1.5px var(--accent);
+  background:var(--card-2);color:var(--accent-2)
+}
 .mood-art{width:48px;height:48px}
 #app .mood-extras{margin:0 0 4px}
 #app .mood-extras button{color:var(--ink-soft);font-size:.875rem}
@@ -118,12 +121,27 @@
 #app #journal-prompt{border-top:1px dashed var(--line);padding-top:4px;margin:0;font-size:.875rem}
 #app #journal-prompt button{padding:0 4px;font-size:.875rem}
 #app #journal-prompt #pin-prompt{font-weight:600}
-#app .writing-footer{min-height:28px}
+#app .writing-footer{min-height:32px;gap:0 4px}
+#app .writing-footer:has(#draft-status[data-state=saved]){min-height:44px}
+#app .writing-footer .text-action{margin:0;padding-inline:4px;color:var(--ink-soft)}
+#app .writing-footer #discard-draft:has(+ #cancel-discard:not([hidden])),
+#app #draft-status[data-state=error]{color:var(--stamp-deep)}
+#app #draft-status{display:inline-flex;align-items:center;gap:6px;line-height:1.5}
+#app #draft-status[data-state=saved]{color:var(--accent-2);font-weight:600}
+#draft-status[data-state=saved]::before{
+  content:"";flex:none;width:10px;height:6px;border:solid currentColor;border-width:0 0 2px 2px;
+  transform:translateY(-1px) rotate(-45deg)
+}
+#app #mood-text{caret-color:var(--accent)}
+#mood-text::selection,#cooler-edit::selection,#cooler-text::selection{color:var(--ink);background:var(--card-2)}
+#app #mood-submit:disabled{background:var(--line-soft);color:var(--ink-soft)}
+#app #mood-submit,#app #letter-open{border-radius:12px}
 #app #demo-first-letter{grid-column:2;grid-row:1;padding-inline:4px}
 #app #demo-quest,#app #letter-open{grid-column:1;grid-row:1;padding-inline:4px;
   color:var(--accent-2);border:1px solid var(--line);background:var(--card-2);font-size:1rem;font-weight:600}
 #app .compose-actions .life-icon{width:18px;height:18px;margin:0 8px 0 0}
 #app .compose-actions button{min-height:48px!important}
+#app #journal-editor #letter-open{background:var(--card);border-color:var(--line);font-weight:500}
 #app .mood-tools{margin:4px 0 -8px}
 #app .mood-tools .btn{border:0}
 [data-demo] #app .mood-tools:has(#weather-ai[hidden]):has(#other-drafts[hidden]){display:none}
@@ -426,7 +444,24 @@ dialog{overscroll-behavior:contain}
 @media(max-width:859px){
   #app .mood-common .mood-art{width:30px;height:30px}
   #app .mood-common .chip[data-mood]{gap:4px}
+  #app #journal-editor .mood-extras{
+    display:grid;grid-template-columns:1fr auto 1fr;gap:4px
+  }
+  #app #journal-editor .mood-extras button{padding-inline:0;min-width:44px}
+  #app #journal-editor .mood-more-toggle{justify-self:start}
+  #app #journal-editor #details-toggle{justify-self:end}
+  #app #journal-editor #mood-text{resize:none}
+  #app .compose-actions:not(:has(#demo-first-letter:not([hidden]))){grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:8px}
+  #app #journal-editor .writing-footer:has(#cancel-discard:not([hidden])) #mood-length{display:none}
+  #app #journal-editor .writing-footer:has(#draft-status[data-state=error]) #draft-status{flex-basis:100%}
 }
+@media(prefers-reduced-motion:no-preference){
+  :root:not([data-motion=still]) #draft-status.just-saved[data-state=saved]::before{
+    animation:journal-saved 180ms cubic-bezier(.23,1,.32,1)
+  }
+}
+@keyframes journal-saved{from{opacity:.25;transform:translateY(1px) rotate(-45deg) scale(.72)}}
+:root[data-motion=still] #app .mood-art{transition:none;transform:none}
 @media(prefers-reduced-motion:no-preference){
   #app .btn,#app .recent-days button,#app .tab{transition:background-color .18s,color .18s,border-color .18s}
   #app .trend-curve{transition:color .18s ease-out}
@@ -444,3 +479,134 @@ dialog{overscroll-behavior:contain}
   #app #journal-prompt>span{flex-basis:100%;padding-top:4px}
   #app #journal-prompt{justify-content:space-between;row-gap:0}
 }
+
+/* 日记配图复用现有场景插画，选图器收起时不占用额外的首屏空间。 */
+#app #picture-toggle{display:inline-flex;align-items:center;justify-content:center;gap:5px;color:var(--accent-2);flex:none}
+#app #picture-toggle .life-icon{display:inline-block;width:17px;height:17px;margin:0}
+#app #picture-toggle[aria-expanded=true]{font-weight:650}
+#app .mood-extras{align-items:center}
+#app #details-toggle{min-width:0;overflow-wrap:anywhere;text-align:right}
+#app .mood-more-toggle{flex:none}
+.journal-picture{display:block;width:100%;position:relative;overflow:hidden;container-type:size;
+  height:clamp(94px,10vw,144px);border-radius:10px;margin:8px 0;background:var(--line-soft)}
+.journal-picture::before{content:"";position:absolute;inset:0;
+  background:var(--lake-scenes) 81% var(--pic-y) / max(100%,410cqh) auto no-repeat}
+.journal-picture[data-picture=balloon]{--pic-y:0.25%}
+.journal-picture[data-picture=sail]{--pic-y:33.4%}
+.journal-picture[data-picture=robin]{--pic-y:66.6%}
+.journal-picture[data-picture=cabin]{--pic-y:99.75%}
+.journal-picture[data-picture=lake]::before{background:var(--lake-art) 80% 40% / cover no-repeat}
+.journal-picture[data-picture=helix]::before{background:#060716 url(../assets/helix-nebula.jpg) center / cover no-repeat}
+.picture-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.picture-options button,.picture-preview button{background:none;color:var(--ink);border:0;padding:0;width:100%;border-radius:10px}
+.picture-options .journal-picture,.picture-preview .journal-picture{margin:0}
+.picture-options .journal-picture{height:clamp(86px,9vw,128px)}
+.picture-options button>span+span{display:block;margin-top:6px;font-size:.94rem;font-weight:550}
+.picture-options [aria-pressed=true] .journal-picture{outline:2px solid var(--accent);outline-offset:2px}
+.picture-footer{display:flex;justify-content:space-between;align-items:center;gap:4px;color:var(--muted)}
+.picture-footer #next-picture{padding-inline:0}
+.picture-footer small{font-size:.75rem}
+#picture-options{margin:4px 0 6px;scroll-margin-bottom:90px}
+.picture-preview{position:relative;line-height:0;margin:0 0 12px}
+.picture-preview #remove-picture{position:absolute;top:0;right:0;width:44px;height:44px;
+  background:radial-gradient(circle,#08122cbb 15px,transparent 16px);font:24px/1 var(--sans);color:white}
+#app .entry .journal-picture,#app #trend-note .journal-picture{height:clamp(88px,9vw,126px)}
+@media(max-width:380px){
+  #app .mood-extras button{padding-inline:2px}
+  #app #picture-toggle{gap:3px}
+}
+
+/* 原话和改写共用一张信纸，横线随文字滚动，纸船和状态留在纸页下沿。 */
+.cooler-compose .cooler-sheet{margin-top:16px}
+.cooler-sheet{
+  --inset:16px;
+  border:1px solid var(--line);border-radius:12px;
+  background:color-mix(in srgb,var(--paper) 64%,var(--card))
+}
+#app #view-cooler .cooler-sheet textarea{
+  display:block;width:100%;min-height:176px;min-height:calc(5lh + var(--inset));
+  border:none;border-radius:12px 12px 0 0;box-shadow:none;outline:none;
+  font-size:1.0625rem;line-height:1.8;color:var(--ink);padding:var(--inset) var(--inset) 0;
+  background:repeating-linear-gradient(transparent 0 calc(1.8em - 1px),var(--line) calc(1.8em - 1px) 1.8em);
+  background-origin:content-box;background-clip:content-box;background-attachment:local
+}
+#app #view-cooler .cooler-sheet textarea::placeholder{color:var(--muted);opacity:1}
+.cooler-sheet:focus-within{border-color:var(--accent);outline:1px solid var(--accent)}
+#app #view-cooler .cooler-sheet:has(#cooler-discard:focus){outline:none;border-color:var(--line)}
+#view-cooler .section-heading label{cursor:text}
+#app #view-cooler .pause-card{overflow:hidden;padding:var(--panel-padding) 0 0}
+#view-cooler .pause-card .section-heading{margin:-8px var(--panel-padding) 4px}
+#view-cooler .pause-card p{margin:0 var(--panel-padding);color:var(--ink-soft)}
+#app #view-cooler .postcard{margin:16px 0 0;border-radius:0}
+#view-cooler #pause-link{display:flex;align-items:center;gap:8px;color:var(--accent-2)}
+#view-cooler #pause-link .life-icon{width:18px;height:18px;margin:0}
+#view-cooler #cooler-submit,#view-cooler #cooler-save{font-size:1.0625rem}
+#view-cooler .text-action,#view-cooler summary{cursor:pointer;min-height:44px;padding-inline:0}
+#view-cooler .text-action{font-size:.9rem;white-space:nowrap}
+#view-cooler :is(.btn,textarea,summary,.text-action){scroll-margin-block:12px}
+#cooler-result .section-heading{margin-top:-8px}
+#cooler-return,#cooler-status,.cooler-log-meta,.cooler-timer,.cooler-feedback{display:flex;align-items:center;gap:8px}
+#cooler-return .life-icon{width:17px;height:17px;margin:0}
+.cooler-lines{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;color:var(--ink)}
+#cooler-result .cooler-quote{
+  border-inline-start:3px solid color-mix(in srgb,var(--accent) 45%,var(--card));
+  padding-inline-start:12px;margin:8px 0 16px;color:var(--muted)
+}
+#cooler-result .cooler-quote p{margin-top:3px;color:var(--ink-soft)}
+#cooler-result .cooler-quote summary{color:var(--accent-2);line-height:44px}
+.cooler-feedback{
+  justify-content:space-between;min-height:48px;margin:0;
+  padding:0 var(--inset) 0 calc(var(--inset) - 4px);color:var(--ink-soft)
+}
+#cooler-note{justify-content:flex-start}
+#cooler-status{font-size:.875rem;line-height:1.5;color:var(--ink-soft)}
+#cooler-status[data-saved=true]{color:var(--accent-2)}
+#cooler-status[data-saved=false] .boat-sun{opacity:0}
+#cooler-status[data-saved=false] .boat-hull{transform:translateX(-6px)}
+.cooler-boat{width:60px;height:32px;flex:none;color:var(--accent)}
+#cooler-discard{color:var(--ink-soft);flex:none}
+.cooler-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:12px;margin-top:16px}
+#cooler-result .btn{min-height:48px;padding:0 5px}
+#cooler-copy{color:var(--accent-2);background:var(--card);border:1px solid var(--line);font-size:1rem}
+#cooler-copy .life-icon{width:18px;height:18px}
+#cooler-save:disabled{color:var(--ink-soft);background:var(--line-soft);box-shadow:none}
+#cooler-result .cooler-advice{margin-top:16px;padding-top:12px;border-top:1px solid var(--line);color:var(--ink-soft);line-height:1.7}
+.cooler-timer{color:var(--accent-2);flex-wrap:wrap;row-gap:0;margin-bottom:4px}
+.cooler-timer strong{font-variant-numeric:tabular-nums;font-size:1rem}
+#cd-again{margin-left:auto}
+#view-cooler .cooler-history .card-title{margin-bottom:12px}
+#view-cooler .cooler-history article{padding:16px 0 4px}
+.cooler-log-meta{color:var(--muted);font-size:.84375rem;justify-content:space-between;font-variant-numeric:tabular-nums}
+.cooler-log-meta span:first-child{font-weight:600;color:var(--accent-2)}
+.cooler-log-text{margin-top:6px}
+.cooler-log-actions{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;font-size:.9rem}
+.cooler-log-actions details{flex:1;min-width:0}
+.cooler-log-actions details>span{display:block;color:var(--muted);font-size:.875rem}
+.cooler-log-actions details p{margin:4px 0 12px}
+.cooler-log-actions summary{color:var(--accent-2);line-height:44px}
+.cooler-log-actions button{margin-left:auto;flex:none;color:var(--muted)}
+#view-cooler .cooler-log-actions:has(details[open]){display:block}
+#view-cooler .cooler-log-actions:has(details[open]) button{display:block}
+[data-reading=large] #app #view-cooler .cooler-sheet textarea{font-size:1.125rem}
+[data-reading=large] #view-cooler :is(#cooler-status,.text-action,.cooler-log-actions,.cooler-log-meta){font-size:1rem}
+@media(max-width:859px){
+  .cooler-sheet{--inset:12px}
+  #app #view-cooler .cooler-sheet textarea{min-height:136px;min-height:calc(4lh + var(--inset));resize:none}
+  .cooler-boat{width:52px;height:28px}
+  #cooler-result .cooler-quote{margin:4px 0 12px}
+  #view-cooler .cooler-actions{gap:8px;margin-top:12px}
+  #view-cooler #cooler-submit,.cooler-compose .cooler-sheet{margin-top:12px}
+}
+@media(max-width:360px){
+  .cooler-boat{width:44px}
+  #cooler-status,.cooler-feedback{gap:4px}
+}
+@media(prefers-reduced-motion:no-preference){
+  #cooler-status.arrived{--arrival:200ms cubic-bezier(.23,1,.32,1)}
+  :root:not([data-motion=still]) #cooler-status.arrived .boat-hull{animation:cooler-arrive var(--arrival)}
+  :root:not([data-motion=still]) #cooler-status.arrived .boat-ripple{animation:cooler-ripple var(--arrival)}
+  :root:not([data-motion=still]) #cooler-status.arrived .boat-sun{animation:cooler-sun var(--arrival)}
+}
+@keyframes cooler-arrive{from{transform:translateX(-6px)}50%{transform:translate(-2px,-2px) rotate(2deg)}}
+@keyframes cooler-ripple{from{transform:translateX(4px);opacity:.25}}
+@keyframes cooler-sun{from{transform:translateY(5px);opacity:0}}

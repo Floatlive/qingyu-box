@@ -98,7 +98,7 @@ with sync_playwright() as pw:
     page.emulate_media(reduced_motion="reduce")
     page.reload()
     assert page.locator("html").get_attribute("data-scenery") == "pixel"
-    print("纸船图标、场景配色、固定问题、三张工具明信片、遮挡和停止动效通过")
+    print("灯塔书页图标、场景配色、固定问题、三张工具明信片、遮挡和停止动效通过")
 
     sizes = [(320, 740), (375, 768), (390, 844), (768, 1024), (860, 820),
              (1024, 768), (1280, 800), (1440, 900), (1920, 1080)]
@@ -121,6 +121,23 @@ with sync_playwright() as pw:
 
     for width in [320, 1280]:
         page.set_viewport_size({"width": width, "height": 820})
+        page.click("#picture-toggle")
+        assert page.locator("#picture-options").is_visible()
+        assert "今日精选" in page.inner_text("#picture-options")
+        scenes=set()
+        for _ in range(5):
+            scenes.add(page.locator("[data-choice]").first.get_attribute("data-choice"))
+            page.click("#next-picture")
+        assert scenes == {"robin","lake","sail","balloon","cabin"}
+        page.keyboard.press("Escape")
+        assert page.locator("#picture-toggle:focus").count() == 1
+        page.click("#picture-toggle")
+        page.click('[data-choice="helix"]')
+        assert page.locator("#demo-first-letter").is_hidden()
+        assert page.locator("#mood-submit").is_disabled()
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        page.click("#remove-picture")
+        assert page.locator("#demo-first-letter").is_visible()
         page.click("#demo-quest")
         assert page.locator(".live-quest").count() == 1
         page.click(".live-quest .primary")
@@ -141,14 +158,25 @@ with sync_playwright() as pw:
         page.fill("#mood-text", "散步时湖上刮起了风")
         page.click("#cue-switch")
         assert page.input_value("#mood-text") == "散步时湖上刮起了风"
+        page.click("#picture-toggle")
+        page.click('[data-choice="helix"]')
+        assert page.input_value("#mood-text") == "散步时湖上刮起了风"
         page.click("#mood-submit")
         assert page.evaluate("state.moods.length === 14")
+        for selector in ["#history-results", "#trend-note", ".selected-day"]:
+            assert page.locator(selector+' [data-picture="helix"]').is_visible(),selector
         page.click('[data-lake="rain"]')
         assert page.input_value("#mood-text") == "散步时湖上刮起了风"
         tab("cooler")
         page.click("#cooler-submit")
         assert page.input_value("#cooler-edit")
-        tab("alarm")
+        page.fill("#cooler-edit", "我在车站旁的书店等你，到了告诉我。")
+        page.click("#cooler-save")
+        assert "刷新后清除" in page.inner_text("#cooler-status")
+        assert page.locator(".cooler-log-text").first.text_content() == page.input_value("#cooler-edit")
+        page.click("#pause-link")
+        assert page.locator("#view-alarm").is_visible()
+        assert page.locator("#breathing button").first.evaluate("el => document.activeElement === el")
         page.click("#breathing button")
         assert page.locator("#breath-orb").is_visible()
         page.click("#breathing button")
@@ -159,11 +187,16 @@ with sync_playwright() as pw:
         for name in ["quest", "cooler", "alarm", "weather"]:
             tab(name)
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), (width, name, "夜间大字")
+        page.click("#picture-toggle")
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        page.locator("[data-choice]").first.click()
+        assert page.locator("#picture-preview [data-picture]").is_visible()
         page.once("dialog", lambda d: d.accept())
         with page.expect_navigation():
             page.click("#demo-reset")
         assert page.input_value("#mood-text") == ""
         assert page.evaluate("state.moods.length===13 && !state.customQuests.length && state.questLogs.length===3")
+        assert page.evaluate("!state.coolerLogs.some(log => log.finalText)")
         assert page.evaluate("localStorage.length===0")
     assert not errors, errors
     assert set(requests) <= {"file", "data", "blob"}, requests
